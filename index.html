@@ -15,7 +15,10 @@
     <form id="authForm">
       <label>Email address<input id="email" type="email" required placeholder="you@example.com"></label>
       <label>Password<input id="password" type="password" minlength="8" required placeholder="At least 8 characters"></label>
-      <button class="primary full" id="authSubmit">Sign in</button>
+    <div class="forgot-password">
+    <a href="#" id="forgotPassword">Forgot password?</a>
+  </div>
+  <button class="primary full" id="authSubmit">Sign in</button>
     </form>
     <p class="switch-auth"><span id="switchText">New to NovaVest?</span> <button id="switchAuth" class="text-btn">Create account</button></p>
     <p id="authMessage" class="message"></p>
