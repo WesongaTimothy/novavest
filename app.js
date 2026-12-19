@@ -1,8 +1,22 @@
 // NovaVest prototype. Add your Supabase project URL and anon key to enable cloud auth/database.
+// NovaVest Supabase Configuration
+
 const SUPABASE_URL = "https://dqwkykmfnueotkrzmali.supabase.co";
+
 const SUPABASE_ANON_KEY = "sb_publishable_R6G4ZvYWEzm_yCwxlIrPQg_KRja7mwt";
-const supabaseReady = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("YOUR_") && !SUPABASE_ANON_KEY.includes("YOUR_");
-const sb = supabaseReady ? window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY) : null;
+
+const supabaseReady =
+  SUPABASE_URL.startsWith("https://") &&
+  !SUPABASE_URL.includes("YOUR_") &&
+  !SUPABASE_ANON_KEY.includes("YOUR_") &&
+  !!window.supabase;
+
+const sb = supabaseReady
+  ? window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_ANON_KEY
+    )
+  : null;
 const addresses={USDT:"TAruQxW9vVHfq3LNs93B7YpB5TUiX162yw",BTC:"bc1q3f99ceqhp5ykxmjz5xc08mye6fh3yk0c44228wyzcut0s80ad0vs7g0qt4"};
 let signup=false, user=null, demo={deposits:[],withdrawals:[],wallets:[],ledger:[]}, currentAsset="USDT";
 const $=id=>document.getElementById(id), money=n=>Number(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:6});
@@ -31,40 +45,115 @@ $("walletForm").onsubmit=async e=>{e.preventDefault();let row={id:crypto.randomU
 $("withdrawForm").onsubmit=async e=>{e.preventDefault();let wallet=demo.wallets.find(w=>w.id===$("withdrawWallet").value);if(!wallet)return msg("withdrawMessage","Save and select a destination wallet first.",true);if(wallet.asset!==$("withdrawAsset").value)return msg("withdrawMessage","Choose a wallet matching the selected asset.",true);let row={id:crypto.randomUUID(),user_id:user?.id||"demo",asset:$("withdrawAsset").value,network:wallet.network,amount:Number($("withdrawAmount").value),destination_address:wallet.address,status:"pending",created_at:new Date().toISOString()};if(sb){let {error}=await sb.from("withdrawals").insert(row);if(error)return msg("withdrawMessage",error.message,true)}else demo.withdrawals.push(row);e.target.reset();msg("withdrawMessage","Withdrawal request submitted as pending. No transfer has been made.");render()};
 $("exportCsv").onclick=()=>{let rows=allRows(),csv=[["Date","Type","Asset","Amount","Status","Reference"],...rows.map(x=>[x.created_at,x.type,x.asset,x.amount,x.status,x.tx_hash||""])].map(r=>r.map(v=>`"${String(v??"").replaceAll('"','""')}"`).join(",")).join("\n"),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="novavest-statement.csv";a.click();URL.revokeObjectURL(a.href)};
 
+// =======================================
+// NOVAVEST FORGOT PASSWORD FUNCTIONALITY
+// =======================================
 
-// NovaVest - Forgot Password functionality
-const forgotPasswordLink = document.getElementById("forgotPassword");
+const forgotPasswordLink =
+  document.getElementById("forgotPassword");
 
 if (forgotPasswordLink) {
-  forgotPasswordLink.addEventListener("click", async function (event) {
-    event.preventDefault();
 
-    const email = $("email").value.trim();
+  forgotPasswordLink.addEventListener(
+    "click",
+    async function(event) {
 
-    if (!email) {
-      alert("Please enter your registered email address first.");
-      $("email").focus();
-      return;
-    }
+      event.preventDefault();
 
-    if (!sb) {
-      alert("Password recovery is unavailable. Please try again later.");
-      return;
-    }
+      const emailInput =
+        document.getElementById("email");
 
-    try {
-      const { error } = await sb.auth.resetPasswordForEmail(email, {
-        redirectTo: window.location.origin + window.location.pathname
-      });
+      const email = emailInput.value.trim();
 
-      if (error) {
-        alert("Password recovery failed: " + error.message);
-      } else {
-        alert("If an account exists for this email, a password reset link will be sent. Check your inbox and spam folder.");
+      // Validate email address
+      if (!email || !emailInput.checkValidity()) {
+
+        alert(
+          "Please enter a valid registered email address."
+        );
+
+        emailInput.focus();
+
+        return;
       }
-    } catch (error) {
-      console.error(error);
-      alert("Something went wrong. Please try again.");
+
+      // Check Supabase connection
+      if (!sb) {
+
+        alert(
+          "Unable to connect to the authentication service."
+        );
+
+        return;
+      }
+
+      // Disable button during request
+      forgotPasswordLink.style.pointerEvents = "none";
+
+      forgotPasswordLink.textContent =
+        "Sending reset request...";
+
+      try {
+
+        const { error } =
+          await sb.auth.resetPasswordForEmail(
+            email,
+            {
+              redirectTo:
+                window.location.origin +
+                window.location.pathname
+            }
+          );
+
+        if (error) {
+
+          console.error(
+            "Password reset error:",
+            error
+          );
+
+          alert(
+            "Password reset request failed: " +
+            error.message
+          );
+
+          return;
+        }
+
+        // Successful API request
+        alert(
+          "Password reset request submitted successfully!\n\n" +
+          "If an account exists for this email, " +
+          "a password reset link may be sent to:\n\n" +
+          email +
+          "\n\nPlease check your inbox and spam folder."
+        );
+
+        console.log(
+          "Password reset request accepted."
+        );
+
+      } catch (error) {
+
+        console.error(
+          "Unexpected password reset error:",
+          error
+        );
+
+        alert(
+          "Something went wrong. Please try again."
+        );
+
+      } finally {
+
+        forgotPasswordLink.style.pointerEvents = "auto";
+
+        forgotPasswordLink.textContent =
+          "Forgot password?";
+
+      }
+
     }
-  });
+  );
 }
+
