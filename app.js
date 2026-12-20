@@ -641,23 +641,45 @@ $("walletForm")?.addEventListener("submit", async event => {
 
 /* DEPOSIT ADDRESS DISPLAY */
 
+const DEPOSIT_ADDRESSES = {
+  USDT: "TAruQxW9vVHfq3LNs93B7YpB5TUiX162yw",
+  BTC: "bc1q3f99ceqhp5ykxmjz5xc08mye6fh3yk0c44228wyzcut0s80ad0vs7g0qt4"
+};
+
 function updateAddress() {
-  if (!$("depositNetwork")) return;
-  $("depositNetwork").textContent =
-    currentAsset === "USDT" ? "TRON (TRC20)" : "Bitcoin network";
-  if ($("depositAddress")) $("depositAddress").textContent = "Not configured";
-  if ($("copyAddress")) $("copyAddress").disabled = true;
-  if ($("depositAsset")) $("depositAsset").value = currentAsset;
+  if (!validAsset(currentAsset)) return;
+
+  const address = DEPOSIT_ADDRESSES[currentAsset];
+
+  if ($("depositNetwork")) {
+    $("depositNetwork").textContent =
+      currentAsset === "USDT" ? "TRON (TRC20)" : "Bitcoin network";
+  }
+
+  if ($("depositAddress")) {
+    $("depositAddress").textContent = address;
+  }
+
+  if ($("copyAddress")) {
+    $("copyAddress").disabled = false;
+  }
+
+  if ($("depositAsset")) {
+    $("depositAsset").value = currentAsset;
+  }
 }
 
 document.querySelectorAll("[data-asset]").forEach(button => {
   button.addEventListener("click", () => {
     const asset = button.dataset.asset;
     if (!validAsset(asset)) return;
+
     currentAsset = asset;
+
     document.querySelectorAll("[data-asset]").forEach(el => {
       el.classList.toggle("active", el === button);
     });
+
     updateAddress();
   });
 });
@@ -665,9 +687,11 @@ document.querySelectorAll("[data-asset]").forEach(button => {
 $("depositAsset")?.addEventListener("change", () => {
   currentAsset = $("depositAsset").value;
   if (!validAsset(currentAsset)) return;
+
   document.querySelectorAll("[data-asset]").forEach(el => {
     el.classList.toggle("active", el.dataset.asset === currentAsset);
   });
+
   updateAddress();
 });
 
