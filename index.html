@@ -1,78 +1,860 @@
 <!doctype html>
 <html lang="en">
-<head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NovaVest | Digital Asset Account</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
-<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script defer src="app.js"></script>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="description" content="Access your NovaVest account to manage digital asset records, review transactions, and manage wallet settings.">
+  <title>NovaVest | Secure Digital Asset Account</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="app.js"></script>
 </head>
+
 <body>
+
+<!-- AUTHENTICATION -->
 <div id="authScreen" class="auth-wrap">
-  <div class="auth-brand"><div class="logo-mark">N</div><span>NovaVest</span></div>
-  <div class="auth-card">
-    <div class="eyebrow">DIGITAL ASSET ACCOUNT</div><h1 id="authTitle">Welcome back</h1>
-    <p class="muted" id="authDescription">Sign in to view your account and activity.</p>
-    <form id="authForm">
-      <div id="signupFields" class="hidden">
-        <label>Full Name<input id="fullName" type="text" autocomplete="name" placeholder="Enter your full name"></label>
-        <label>Phone Number<input id="phone" type="tel" autocomplete="tel" placeholder="+254712345678"></label>
-      </div>
-      <label>Email address<input id="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
-      <label>Password<input id="password" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters"></label>
-      <div class="forgot-password"><a href="#" id="forgotPassword">Forgot password?</a></div>
-      <button class="primary full" id="authSubmit" type="submit">Sign in</button>
-    </form>
-    <button id="googleSignIn" type="button" class="secondary full google-button">Continue with Google</button>
-    <form id="resetPasswordForm" class="hidden">
-      <label>New password<input id="newPassword" type="password" minlength="8" autocomplete="new-password" required></label>
-      <label>Confirm new password<input id="confirmNewPassword" type="password" minlength="8" autocomplete="new-password" required></label>
-      <button class="primary full" id="saveNewPassword" type="submit">Update password</button>
-      <p id="resetMessage" role="status" class="message"></p>
-    </form>
-    <p class="switch-auth"><span id="switchText">New to NovaVest?</span> <button type="button" id="switchAuth" class="text-btn">Create account</button></p>
-    <p id="authMessage" class="message" role="status"></p>
+
+  <div class="auth-brand">
+    <div class="logo-mark">N</div>
+    <span>NovaVest</span>
   </div>
-  <p class="legal-small">Prototype only. Digital assets carry risk. No custody or guaranteed returns.</p>
-</div>
-<div id="app" class="app hidden">
-  <aside class="sidebar">
-    <div class="brand"><div class="logo-mark">N</div><span>NovaVest</span></div><div class="side-label">WORKSPACE</div>
-    <nav aria-label="Main navigation">
-      <button type="button" class="nav-link active" data-page="overview">◫ Overview</button>
-      <button type="button" class="nav-link" data-page="deposit">＋ Make a deposit</button>
-      <button type="button" class="nav-link" data-page="withdraw">↗ Withdraw</button>
-      <button type="button" class="nav-link" data-page="activity">▤ Statements</button>
-      <button type="button" class="nav-link" data-page="wallets">◇ Wallet settings</button>
-    </nav>
-    <div class="side-bottom"><div class="secure"><span class="green-dot"></span><div><b>Account security</b><small>Keep your details private</small></div></div><button type="button" id="signOut" class="nav-link">⇥ Sign out</button></div>
-  </aside>
-  <main class="main">
-    <header class="topbar"><div><span class="muted">Workspace / </span><b id="crumb">Overview</b></div><div class="user-chip"><div class="avatar" id="avatar">U</div><div><b id="userEmail">User</b><small>Personal account</small></div></div></header>
-    <p id="appMessage" class="message" role="status"></p>
-    <section class="page active" id="page-overview">
-      <div class="welcome"><div><div class="eyebrow">YOUR PORTFOLIO</div><h1>Account overview</h1><p class="muted">Your recorded activity by asset.</p></div><button type="button" class="primary" data-goto="deposit">＋ New deposit</button></div>
-      <div class="notice"><b>Prototype environment</b><span>These records do not prove transfers, custody or investment returns. Balances never mix BTC and USDT or claim USD conversion.</span></div>
-      <div class="stats">
-        <article class="stat-card"><div class="stat-head">USDT ledger balance</div><strong id="balanceUSDT">0.00 USDT</strong><small>Verified credits minus completed withdrawals</small></article>
-        <article class="stat-card"><div class="stat-head">BTC ledger balance</div><strong id="balanceBTC">0 BTC</strong><small>Verified credits minus completed withdrawals</small></article>
-        <article class="stat-card"><div class="stat-head">Verified deposits</div><strong id="depositsTotal">0</strong><small>Number of verified records</small></article>
-        <article class="stat-card"><div class="stat-head">Completed withdrawals</div><strong id="withdrawalsTotal">0</strong><small>Number of completed records</small></article>
+
+  <div class="auth-card">
+
+    <div class="eyebrow">SECURE ACCOUNT ACCESS</div>
+
+    <h1 id="authTitle">Welcome back</h1>
+
+    <p class="muted" id="authDescription">
+      Sign in to your NovaVest account to access your dashboard and manage your account activity.
+    </p>
+
+    <form id="authForm">
+
+      <div id="signupFields" class="hidden">
+
+        <label>
+          Full Name
+          <input
+            id="fullName"
+            type="text"
+            autocomplete="name"
+            placeholder="Enter your full name"
+          >
+        </label>
+
+        <label>
+          Phone Number
+          <input
+            id="phone"
+            type="tel"
+            autocomplete="tel"
+            placeholder="+254712345678"
+          >
+        </label>
+
       </div>
-      <div class="content-grid"><article class="panel"><div class="panel-title"><div><h2>Recent activity</h2><p class="muted">Latest records</p></div><button type="button" class="text-btn" data-goto="activity">View statement →</button></div><div id="recentRows" class="rows empty">No transactions recorded yet.</div></article>
-      <article class="panel quick-panel"><h2>Quick actions</h2><button type="button" class="quick-action" data-goto="deposit">＋ Record a deposit</button><button type="button" class="quick-action" data-goto="withdraw">↗ Request withdrawal</button><button type="button" class="quick-action" data-goto="wallets">◇ Manage wallets</button></article></div>
-    </section>
-    <section class="page" id="page-deposit"><div class="page-heading"><div class="eyebrow">FUNDING RECORDS</div><h1>Submit deposit record</h1><p class="muted">This prototype records claims for review and does not verify blockchain transactions automatically.</p></div>
-      <div class="content-grid"><article class="panel"><h2>Deposit details</h2><div class="asset-tabs"><button type="button" class="asset-tab active" data-asset="USDT">USDT · TRC20</button><button type="button" class="asset-tab" data-asset="BTC">Bitcoin · BTC</button></div><div class="address-box"><div class="address-label">DEMO ADDRESS · <span id="depositNetwork">TRON (TRC20)</span></div><code id="depositAddress">Not configured</code><button type="button" class="secondary" id="copyAddress" disabled>Copy address</button></div><div class="warning"><b>Important</b><p>No payment destination has been verified or configured in this demo. Do not send cryptocurrency based on this page. Transaction records remain pending until an authorized verification process exists.</p></div></article>
-      <article class="panel"><h2>Submit record for review</h2><form id="depositForm" class="stack"><label>Asset<select id="depositAsset"><option value="USDT">USDT · TRC20</option><option value="BTC">Bitcoin · BTC</option></select></label><label>Amount in selected asset<input id="depositAmount" type="number" min="0.00000001" step="any" required placeholder="0.00"></label><label>Transaction hash<input id="depositTx" required maxlength="200" placeholder="Paste transaction hash"></label><label>Sender wallet (optional)<input id="senderWallet" maxlength="200" placeholder="Sending address"></label><button type="submit" class="primary">Submit record</button><p id="depositMessage" class="message" role="status"></p></form></article></div>
-    </section>
-    <section class="page" id="page-withdraw"><div class="page-heading"><div class="eyebrow">PAYOUT REQUESTS</div><h1>Withdraw funds</h1><p class="muted">Request only; this app does not execute network transfers.</p></div><div class="content-grid"><article class="panel"><h2>New withdrawal request</h2><form id="withdrawForm" class="stack"><label>Asset<select id="withdrawAsset"><option value="USDT">USDT · TRC20</option><option value="BTC">Bitcoin · BTC</option></select></label><label>Amount<input id="withdrawAmount" type="number" min="0.00000001" step="any" required></label><label>Destination wallet<select id="withdrawWallet" required><option value="">Select a saved wallet</option></select></label><button class="primary" type="submit">Submit withdrawal request</button><p id="withdrawMessage" class="message" role="status"></p></form></article><article class="panel"><h2>Withdrawal process</h2><div class="process"><div><b>01</b><span>Request submitted as pending</span></div><div><b>02</b><span>Authorized review required</span></div><div><b>03</b><span>Transfer must be independently confirmed</span></div></div><div class="warning">Never share a seed phrase or private key.</div></article></div></section>
-    <section class="page" id="page-activity"><div class="page-heading"><div class="eyebrow">ACCOUNT RECORDS</div><h1>Statements</h1><p class="muted">Deposit and withdrawal records.</p></div><article class="panel"><div class="panel-title"><h2>Transaction history</h2><button id="exportCsv" type="button" class="secondary">Export CSV</button></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Asset</th><th>Amount</th><th>Status</th><th>Reference</th></tr></thead><tbody id="statementRows"><tr><td colspan="6" class="empty">No activity yet.</td></tr></tbody></table></div></article></section>
-    <section class="page" id="page-wallets"><div class="page-heading"><div class="eyebrow">PREFERENCES</div><h1>Wallet settings</h1><p class="muted">Save payout destinations you control.</p></div><div class="content-grid"><article class="panel"><h2>Add a wallet</h2><form id="walletForm" class="stack"><label>Asset<select id="walletAsset"><option value="USDT">USDT · TRC20</option><option value="BTC">Bitcoin · BTC</option></select></label><label>Wallet address<input id="walletAddress" required maxlength="200" placeholder="Receiving address"></label><label>Label<input id="walletLabel" maxlength="80" placeholder="My wallet"></label><button class="primary" type="submit">Save wallet</button><p id="walletMessage" class="message" role="status"></p></form></article><article class="panel"><h2>Saved wallets</h2><div id="walletRows" class="rows empty">No wallets saved.</div></article></div></section>
-    <footer>NovaVest prototype · Educational demonstration only · No custody, trading or guaranteed returns.</footer>
-  </main>
+
+      <label>
+        Email Address
+        <input
+          id="email"
+          type="email"
+          autocomplete="email"
+          required
+          placeholder="you@example.com"
+        >
+      </label>
+
+      <label>
+        Password
+        <input
+          id="password"
+          type="password"
+          autocomplete="current-password"
+          minlength="8"
+          required
+          placeholder="Enter your password"
+        >
+      </label>
+
+      <div class="forgot-password">
+        <a href="#" id="forgotPassword">Forgot password?</a>
+      </div>
+
+      <button
+        class="primary full"
+        id="authSubmit"
+        type="submit"
+      >
+        Sign in
+      </button>
+
+    </form>
+
+    <button
+      id="googleSignIn"
+      type="button"
+      class="secondary full google-button"
+    >
+      Continue with Google
+    </button>
+
+    <!-- PASSWORD RESET -->
+    <form id="resetPasswordForm" class="hidden">
+
+      <h2>Create a new password</h2>
+
+      <p class="muted">
+        Enter and confirm your new password to regain access to your account.
+      </p>
+
+      <label>
+        New Password
+        <input
+          id="newPassword"
+          type="password"
+          minlength="8"
+          autocomplete="new-password"
+          required
+        >
+      </label>
+
+      <label>
+        Confirm New Password
+        <input
+          id="confirmNewPassword"
+          type="password"
+          minlength="8"
+          autocomplete="new-password"
+          required
+        >
+      </label>
+
+      <button
+        class="primary full"
+        id="saveNewPassword"
+        type="submit"
+      >
+        Update password
+      </button>
+
+      <p id="resetMessage" role="status" class="message"></p>
+
+    </form>
+
+    <p class="switch-auth">
+      <span id="switchText">New to NovaVest?</span>
+      <button
+        type="button"
+        id="switchAuth"
+        class="text-btn"
+      >
+        Create account
+      </button>
+    </p>
+
+    <p id="authMessage" class="message" role="status"></p>
+
+  </div>
+
+  <p class="legal-small">
+    © NovaVest. All rights reserved. Protect your account credentials.
+    Digital assets involve financial risk.
+  </p>
+
 </div>
+
+
+<!-- MAIN APPLICATION -->
+<div id="app" class="app hidden">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+
+    <div class="brand">
+      <div class="logo-mark">N</div>
+      <span>NovaVest</span>
+    </div>
+
+    <div class="side-label">ACCOUNT MANAGEMENT</div>
+
+    <nav aria-label="Main navigation">
+
+      <button
+        type="button"
+        class="nav-link active"
+        data-page="overview"
+      >
+        ◫ Overview
+      </button>
+
+      <button
+        type="button"
+        class="nav-link"
+        data-page="deposit"
+      >
+        ＋ Make a deposit
+      </button>
+
+      <button
+        type="button"
+        class="nav-link"
+        data-page="withdraw"
+      >
+        ↗ Withdraw funds
+      </button>
+
+      <button
+        type="button"
+        class="nav-link"
+        data-page="activity"
+      >
+        ▤ Transaction history
+      </button>
+
+      <button
+        type="button"
+        class="nav-link"
+        data-page="wallets"
+      >
+        ◇ Wallet settings
+      </button>
+
+    </nav>
+
+    <div class="side-bottom">
+
+      <div class="secure">
+        <span class="green-dot"></span>
+
+        <div>
+          <b>Account security</b>
+          <small>Keep your account information secure</small>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        id="signOut"
+        class="nav-link"
+      >
+        ⇥ Sign out
+      </button>
+
+    </div>
+
+  </aside>
+
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+
+    <header class="topbar">
+
+      <div>
+        <span class="muted">My Account / </span>
+        <b id="crumb">Overview</b>
+      </div>
+
+      <div class="user-chip">
+
+        <div class="avatar" id="avatar">U</div>
+
+        <div>
+          <b id="userEmail">User</b>
+          <small>Personal account</small>
+        </div>
+
+      </div>
+
+    </header>
+
+    <p id="appMessage" class="message" role="status"></p>
+
+
+    <!-- OVERVIEW -->
+    <section class="page active" id="page-overview">
+
+      <div class="welcome">
+
+        <div>
+          <div class="eyebrow">ACCOUNT DASHBOARD</div>
+
+          <h1>Account overview</h1>
+
+          <p class="muted">
+            View your digital asset balances, transactions, and account activity.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="primary"
+          data-goto="deposit"
+        >
+          ＋ Make a deposit
+        </button>
+
+      </div>
+
+      <div class="notice">
+
+        <b>Account information</b>
+
+        <span>
+          Your dashboard displays recorded digital asset transactions.
+          Deposit credits and completed withdrawals are reflected in
+          your balances after verification.
+        </span>
+
+      </div>
+
+
+      <!-- ACCOUNT STATISTICS -->
+      <div class="stats">
+
+        <article class="stat-card">
+
+          <div class="stat-head">USDT Account Balance</div>
+
+          <strong id="balanceUSDT">0.00 USDT</strong>
+
+          <small>Verified credits less completed withdrawals</small>
+
+        </article>
+
+
+        <article class="stat-card">
+
+          <div class="stat-head">Bitcoin Account Balance</div>
+
+          <strong id="balanceBTC">0 BTC</strong>
+
+          <small>Verified credits less completed withdrawals</small>
+
+        </article>
+
+
+        <article class="stat-card">
+
+          <div class="stat-head">Verified Deposits</div>
+
+          <strong id="depositsTotal">0</strong>
+
+          <small>Total verified deposit transactions</small>
+
+        </article>
+
+
+        <article class="stat-card">
+
+          <div class="stat-head">Completed Withdrawals</div>
+
+          <strong id="withdrawalsTotal">0</strong>
+
+          <small>Total completed withdrawal transactions</small>
+
+        </article>
+
+      </div>
+
+
+      <div class="content-grid">
+
+        <article class="panel">
+
+          <div class="panel-title">
+
+            <div>
+              <h2>Recent transactions</h2>
+
+              <p class="muted">
+                View your latest account activity.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              class="text-btn"
+              data-goto="activity"
+            >
+              View all transactions →
+            </button>
+
+          </div>
+
+          <div id="recentRows" class="rows empty">
+            No transactions recorded yet.
+          </div>
+
+        </article>
+
+
+        <article class="panel quick-panel">
+
+          <h2>Quick actions</h2>
+
+          <button
+            type="button"
+            class="quick-action"
+            data-goto="deposit"
+          >
+            ＋ Make a deposit
+          </button>
+
+          <button
+            type="button"
+            class="quick-action"
+            data-goto="withdraw"
+          >
+            ↗ Request withdrawal
+          </button>
+
+          <button
+            type="button"
+            class="quick-action"
+            data-goto="wallets"
+          >
+            ◇ Manage wallets
+          </button>
+
+        </article>
+
+      </div>
+
+    </section>
+
+
+    <!-- DEPOSITS -->
+    <section class="page" id="page-deposit">
+
+      <div class="page-heading">
+
+        <div class="eyebrow">ACCOUNT FUNDING</div>
+
+        <h1>Make a deposit</h1>
+
+        <p class="muted">
+          Select your preferred digital asset and submit your
+          transaction details for verification.
+        </p>
+
+      </div>
+
+
+      <div class="content-grid">
+
+        <article class="panel">
+
+          <h2>Deposit information</h2>
+
+          <div class="asset-tabs">
+
+            <button
+              type="button"
+              class="asset-tab active"
+              data-asset="USDT"
+            >
+              USDT · TRC20
+            </button>
+
+            <button
+              type="button"
+              class="asset-tab"
+              data-asset="BTC"
+            >
+              Bitcoin · BTC
+            </button>
+
+          </div>
+
+
+          <div class="address-box">
+
+            <div class="address-label">
+              DEPOSIT ADDRESS ·
+              <span id="depositNetwork">TRON (TRC20)</span>
+            </div>
+
+            <code id="depositAddress">Not configured</code>
+
+            <button
+              type="button"
+              class="secondary"
+              id="copyAddress"
+              disabled
+            >
+              Copy address
+            </button>
+
+          </div>
+
+
+          <div class="warning">
+
+            <b>Important deposit information</b>
+
+            <p>
+              Only transfer funds to an officially verified NovaVest
+              deposit address on the correct blockchain network.
+              If no verified address is displayed, do not send funds.
+              Deposits are credited only after successful verification.
+            </p>
+
+          </div>
+
+        </article>
+
+
+        <article class="panel">
+
+          <h2>Submit deposit details</h2>
+
+          <form id="depositForm" class="stack">
+
+            <label>
+              Digital Asset
+
+              <select id="depositAsset">
+                <option value="USDT">USDT · TRC20</option>
+                <option value="BTC">Bitcoin · BTC</option>
+              </select>
+
+            </label>
+
+
+            <label>
+              Deposit Amount
+
+              <input
+                id="depositAmount"
+                type="number"
+                min="0.00000001"
+                step="any"
+                required
+                placeholder="Enter deposit amount"
+              >
+
+            </label>
+
+
+            <label>
+              Transaction Hash
+
+              <input
+                id="depositTx"
+                required
+                maxlength="200"
+                placeholder="Enter transaction hash"
+              >
+
+            </label>
+
+
+            <label>
+              Sender Wallet Address (Optional)
+
+              <input
+                id="senderWallet"
+                maxlength="200"
+                placeholder="Enter sender wallet address"
+              >
+
+            </label>
+
+
+            <button type="submit" class="primary">
+              Submit deposit for verification
+            </button>
+
+            <p id="depositMessage" class="message" role="status"></p>
+
+          </form>
+
+        </article>
+
+      </div>
+
+    </section>
+
+
+    <!-- WITHDRAWALS -->
+    <section class="page" id="page-withdraw">
+
+      <div class="page-heading">
+
+        <div class="eyebrow">FUND MANAGEMENT</div>
+
+        <h1>Withdraw funds</h1>
+
+        <p class="muted">
+          Submit a withdrawal request to transfer available digital
+          assets to your saved wallet address.
+        </p>
+
+      </div>
+
+
+      <div class="content-grid">
+
+        <article class="panel">
+
+          <h2>New withdrawal request</h2>
+
+          <form id="withdrawForm" class="stack">
+
+            <label>
+              Digital Asset
+
+              <select id="withdrawAsset">
+                <option value="USDT">USDT · TRC20</option>
+                <option value="BTC">Bitcoin · BTC</option>
+              </select>
+
+            </label>
+
+
+            <label>
+              Withdrawal Amount
+
+              <input
+                id="withdrawAmount"
+                type="number"
+                min="0.00000001"
+                step="any"
+                required
+                placeholder="Enter withdrawal amount"
+              >
+
+            </label>
+
+
+            <label>
+              Destination Wallet
+
+              <select id="withdrawWallet" required>
+                <option value="">Select a saved wallet</option>
+              </select>
+
+            </label>
+
+
+            <button class="primary" type="submit">
+              Submit withdrawal request
+            </button>
+
+            <p id="withdrawMessage" class="message" role="status"></p>
+
+          </form>
+
+        </article>
+
+
+        <article class="panel">
+
+          <h2>Withdrawal process</h2>
+
+          <div class="process">
+
+            <div>
+              <b>01</b>
+              <span>Submit your withdrawal request.</span>
+            </div>
+
+            <div>
+              <b>02</b>
+              <span>Your request undergoes account and transaction verification.</span>
+            </div>
+
+            <div>
+              <b>03</b>
+              <span>Approved transfers are recorded after independent confirmation.</span>
+            </div>
+
+          </div>
+
+          <div class="warning">
+            For your security, never share your wallet recovery phrase,
+            private keys, or account password.
+          </div>
+
+        </article>
+
+      </div>
+
+    </section>
+
+
+    <!-- TRANSACTION HISTORY -->
+    <section class="page" id="page-activity">
+
+      <div class="page-heading">
+
+        <div class="eyebrow">FINANCIAL RECORDS</div>
+
+        <h1>Transaction history</h1>
+
+        <p class="muted">
+          Review your deposit and withdrawal records, transaction
+          references, and processing status.
+        </p>
+
+      </div>
+
+
+      <article class="panel">
+
+        <div class="panel-title">
+
+          <h2>Account statement</h2>
+
+          <button
+            id="exportCsv"
+            type="button"
+            class="secondary"
+          >
+            Download statement
+          </button>
+
+        </div>
+
+
+        <div class="table-wrap">
+
+          <table>
+
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Transaction Type</th>
+                <th>Asset</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Reference</th>
+              </tr>
+            </thead>
+
+            <tbody id="statementRows">
+
+              <tr>
+                <td colspan="6" class="empty">
+                  No transactions available.
+                </td>
+              </tr>
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      </article>
+
+    </section>
+
+
+    <!-- WALLET SETTINGS -->
+    <section class="page" id="page-wallets">
+
+      <div class="page-heading">
+
+        <div class="eyebrow">ACCOUNT PREFERENCES</div>
+
+        <h1>Wallet settings</h1>
+
+        <p class="muted">
+          Manage your saved digital asset wallet addresses for
+          withdrawal requests.
+        </p>
+
+      </div>
+
+
+      <div class="content-grid">
+
+        <article class="panel">
+
+          <h2>Add a wallet address</h2>
+
+          <form id="walletForm" class="stack">
+
+            <label>
+              Digital Asset
+
+              <select id="walletAsset">
+                <option value="USDT">USDT · TRC20</option>
+                <option value="BTC">Bitcoin · BTC</option>
+              </select>
+
+            </label>
+
+
+            <label>
+              Wallet Address
+
+              <input
+                id="walletAddress"
+                required
+                maxlength="200"
+                placeholder="Enter wallet address"
+              >
+
+            </label>
+
+
+            <label>
+              Wallet Name
+
+              <input
+                id="walletLabel"
+                maxlength="80"
+                placeholder="e.g. My personal wallet"
+              >
+
+            </label>
+
+
+            <button class="primary" type="submit">
+              Save wallet address
+            </button>
+
+            <p id="walletMessage" class="message" role="status"></p>
+
+          </form>
+
+        </article>
+
+
+        <article class="panel">
+
+          <h2>Saved wallet addresses</h2>
+
+          <div id="walletRows" class="rows empty">
+            You have not added any wallet addresses.
+          </div>
+
+        </article>
+
+      </div>
+
+    </section>
+
+
+    <!-- FOOTER -->
+    <footer>
+      © NovaVest. All rights reserved. Digital assets involve financial risk.
+    </footer>
+
+  </main>
+
+</div>
+
 </body>
 </html>
