@@ -1,387 +1,1852 @@
+
+"use strict";
+
 /* =========================================================
-   NOVAVEST — RESPONSIVE ACCOUNT INTERFACE
-   Matches the current index.html structure.
+   NOVAVEST
+   Supabase authentication, customer workspace and admin UI
+
+   Admin identity:
+   public.novavest_admins
+
+   Customer data:
+   profiles, wallets, deposits, withdrawals
+
+   IMPORTANT:
+   Financial approvals and account administration must be
+   performed by protected server-side database functions.
    ========================================================= */
 
-:root {
-  --navy: #10283a;
-  --navy-2: #17394d;
-  --teal: #07866f;
-  --teal-dark: #056b5a;
-  --teal-soft: #e8f6f2;
-  --gold: #e4ad45;
-  --ink: #172b3d;
-  --muted: #687b8c;
-  --line: #e2eaf0;
-  --surface: #ffffff;
-  --background: #f4f7fa;
-  --danger: #b42318;
-  --success: #087a55;
-  --radius: 16px;
-}
+/* 1. CONFIGURATION */
 
-* { box-sizing: border-box; }
-html { min-width: 320px; scroll-behavior: smooth; }
-body {
-  margin: 0; min-height: 100vh; color: var(--ink);
-  background: var(--background);
-  font-family: "DM Sans", Arial, sans-serif;
-  font-size: 15px; line-height: 1.55;
-}
-button, input, select { font: inherit; }
-button { cursor: pointer; }
-button:disabled { cursor: not-allowed; opacity: .55; }
-a { color: var(--teal-dark); text-decoration: none; }
-a:hover { text-decoration: underline; }
-.hidden { display: none !important; }
-.muted { color: var(--muted); }
+const SUPABASE_URL =
+  "https://dqwkykmfnueotkrzmali.supabase.co";
 
-.eyebrow, .side-label, .address-label {
-  color: #6c8796; font-size: .72rem; font-weight: 800;
-  letter-spacing: .13em; text-transform: uppercase;
-}
-h1, h2, h3 {
-  margin: .25rem 0 .8rem; color: var(--ink);
-  font-family: "Manrope", Arial, sans-serif; line-height: 1.2;
-}
-h1 { font-size: clamp(1.7rem, 3vw, 2.35rem); letter-spacing: -.035em; }
-h2 { font-size: 1.12rem; letter-spacing: -.015em; }
-p { margin-top: .45rem; }
-label { color: #30475a; font-size: .88rem; font-weight: 700; }
+const SUPABASE_ANON_KEY =
+  "sb_publishable_R6G4ZvYWEzm_yCwxlIrPQg_KRja7mwt";
 
-input, select {
-  width: 100%; min-height: 46px; margin-top: 7px; padding: 11px 13px;
-  color: var(--ink); background: #fff; border: 1px solid #cbd7e0;
-  border-radius: 10px; outline: none;
-  transition: border-color .18s ease, box-shadow .18s ease;
-}
-input::placeholder { color: #9aa8b4; }
-input:hover, select:hover { border-color: #9db2bf; }
-input:focus, select:focus {
-  border-color: var(--teal); box-shadow: 0 0 0 3px rgba(7,134,111,.12);
-}
-button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
-  outline: 3px solid rgba(228,173,69,.85); outline-offset: 3px;
-}
+const SITE_URL =
+  "https://wesongatimothy.github.io/novavest/";
 
-.primary, .secondary, .text-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 43px; padding: 10px 16px; border: 1px solid transparent;
-  border-radius: 10px; font-weight: 700; text-align: center;
-  transition: transform .16s ease, background .16s ease,
-    border-color .16s ease, box-shadow .16s ease;
-}
-.primary {
-  color: #fff; background: var(--teal);
-  box-shadow: 0 5px 13px rgba(7,134,111,.15);
-}
-.primary:hover {
-  background: var(--teal-dark);
-  box-shadow: 0 7px 17px rgba(7,134,111,.2); transform: translateY(-1px);
-}
-.secondary { color: var(--navy-2); background: #fff; border-color: #cbd8e1; }
-.secondary:hover { background: #f5f9fb; border-color: #9eb3c0; }
-.text-btn { min-height: 34px; padding: 5px 8px; color: var(--teal-dark); background: transparent; }
-.text-btn:hover { background: var(--teal-soft); }
-.full { width: 100%; }
-.stack { display: flex; flex-direction: column; gap: 13px; }
-.stack label { display: block; margin: 0; }
-.stack button { align-self: flex-start; }
+const $ = id => document.getElementById(id);
 
-.message {
-  min-height: 1.45em; margin: 10px 0; color: var(--muted);
-  font-size: .88rem; overflow-wrap: anywhere;
-}
-.message:empty { display: none; }
-.message.error, .message.is-error { color: var(--danger); }
-.message.success, .message.is-success { color: var(--success); }
-.empty { padding: 20px 12px; color: #82919d; text-align: center; }
-
-/* Authentication */
-.auth-wrap {
-  display: grid; min-height: 100vh; align-content: center; justify-items: center;
-  padding: 30px 18px;
-  background:
-    radial-gradient(circle at 12% 15%, rgba(7,134,111,.09), transparent 28%),
-    radial-gradient(circle at 88% 85%, rgba(228,173,69,.10), transparent 28%),
-    linear-gradient(145deg, #edf5f6, #f7f9fc 55%, #eef3f7);
-}
-.auth-brand, .brand {
-  display: flex; align-items: center; gap: 11px; color: var(--navy);
-  font-family: "Manrope", Arial, sans-serif; font-size: 1.35rem;
-  font-weight: 800; letter-spacing: -.035em;
-}
-.auth-brand { margin: 0 0 22px; }
-.logo-mark {
-  display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center;
-  color: #fff; background: linear-gradient(145deg, #0a9c80, #056b5a);
-  border: 1px solid rgba(255,255,255,.3); border-radius: 13px;
-  box-shadow: 0 7px 17px rgba(5,107,90,.2);
-  font-family: "Manrope", Arial, sans-serif; font-size: 1.25rem; font-weight: 800;
-}
-.auth-card {
-  width: min(100%, 450px); padding: 34px; background: var(--surface);
-  border: 1px solid rgba(207,220,228,.85); border-radius: 20px;
-  box-shadow: 0 22px 65px rgba(16,40,58,.11);
-}
-.auth-card h1 { margin-top: 9px; }
-.auth-card > .muted { margin: 0 0 23px; font-size: .93rem; }
-.auth-card label { display: block; margin: 0; }
-.auth-card form { gap: 15px; }
-.auth-card .forgot-password { margin-top: -5px; text-align: right; font-size: .85rem; }
-.auth-card .primary, .auth-card .secondary { min-height: 47px; }
-.google-button { margin-top: 9px; }
-.switch-auth { margin: 22px 0 8px; color: var(--muted); text-align: center; font-size: .9rem; }
-.switch-auth .text-btn { display: inline-flex; min-height: 30px; padding: 2px 5px; }
-.legal-small {
-  max-width: 460px; margin: 20px auto 0; color: #758694;
-  font-size: .78rem; text-align: center;
-}
-
-/* Application shell */
-.app { display: flex; min-height: 100vh; }
-.sidebar {
-  position: sticky; top: 0; display: flex; width: 258px; min-width: 258px;
-  height: 100vh; flex-direction: column; align-self: flex-start;
-  padding: 25px 17px 18px; color: #e9f2f5;
-  background: linear-gradient(180deg, #102b3e 0%, #102638 100%);
-  box-shadow: 5px 0 24px rgba(16,40,58,.05);
-}
-.sidebar .brand { margin: 0 8px 30px; color: #fff; }
-.sidebar .side-label { margin: 0 10px 12px; color: #91aab6; font-size: .66rem; }
-.sidebar nav { display: flex; flex-direction: column; gap: 5px; }
-.nav-link {
-  display: flex; width: 100%; min-height: 45px; align-items: center; gap: 12px;
-  padding: 11px 13px; color: #c9d9e0; background: transparent;
-  border: 0; border-radius: 10px; font-size: .9rem; font-weight: 600;
-  text-align: left; transition: color .16s ease, background .16s ease;
-}
-.nav-link:hover { color: #fff; background: rgba(255,255,255,.08); }
-.nav-link.active {
-  color: #fff; background: linear-gradient(100deg, #087e6b, #096c65);
-  box-shadow: 0 6px 15px rgba(0,0,0,.12);
-}
-.nav-link span { width: 20px; color: #a8d7cc; font-size: 1.05rem; text-align: center; }
-.nav-link.active span { color: #fff; }
-.side-bottom { margin-top: auto; }
-.secure {
-  display: flex; align-items: flex-start; gap: 10px; margin: 15px 2px;
-  padding: 13px 10px; color: #e5f0f3; background: rgba(255,255,255,.055);
-  border: 1px solid rgba(255,255,255,.07); border-radius: 11px; font-size: .8rem;
-}
-.secure b, .secure small { display: block; }
-.secure small { margin-top: 3px; color: #9eb4bf; font-size: .72rem; line-height: 1.4; }
-.green-dot {
-  width: 9px; height: 9px; flex: 0 0 9px; margin-top: 5px;
-  background: #32d39a; border-radius: 50%; box-shadow: 0 0 0 4px rgba(50,211,154,.12);
-}
-
-.main { min-width: 0; flex: 1; padding: 0 34px; }
-.topbar {
-  display: flex; min-height: 78px; align-items: center; justify-content: space-between;
-  gap: 16px; border-bottom: 1px solid var(--line);
-}
-.breadcrumb { font-size: .88rem; }
-.user-chip { display: flex; min-width: 0; align-items: center; gap: 10px; font-size: .82rem; }
-.user-chip > div:last-child { min-width: 0; }
-.user-chip b {
-  display: block; max-width: 240px; overflow: hidden;
-  text-overflow: ellipsis; white-space: nowrap;
-}
-.user-chip small { display: block; margin-top: 2px; color: var(--muted); font-size: .75rem; }
-.avatar {
-  display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center;
-  color: #075d4f; background: #d9f1e9; border: 1px solid #c2e7da;
-  border-radius: 50%; font-weight: 800;
-}
-#appMessage { margin: 8px 0 0; }
-
-/* Pages and headings */
-.page { display: none; padding: 30px 0 38px; }
-.page.active { display: block; }
-.welcome, .page-heading { margin-bottom: 22px; }
-.welcome { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-.welcome h1, .page-heading h1 { margin-top: 7px; margin-bottom: 8px; }
-.welcome p, .page-heading p { max-width: 720px; margin-bottom: 0; }
-.page-heading { margin-bottom: 25px; }
-
-/* Notices */
-.notice, .warning {
-  display: grid; gap: 5px; margin: 19px 0; padding: 15px 17px;
-  border: 1px solid; border-radius: 12px; font-size: .88rem;
-}
-.notice { color: #235b51; background: #eaf7f3; border-color: #c9e9df; }
-.notice b, .warning b { font-weight: 800; }
-.warning { color: #765319; background: #fff8e9; border-color: #f0dfb7; }
-.warning p { margin: 2px 0; }
-
-/* Dashboard cards */
-.stats {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px; margin: 22px 0;
-}
-.stat-card, .panel {
-  min-width: 0; padding: 21px; background: var(--surface);
-  border: 1px solid var(--line); border-radius: var(--radius);
-  box-shadow: 0 4px 16px rgba(16,40,58,.025);
-}
-.stat-card { position: relative; overflow: hidden; }
-.stat-card::before {
-  position: absolute; top: 0; left: 0; width: 100%; height: 3px;
-  background: linear-gradient(90deg, var(--teal), #8bcdbb); content: "";
-}
-.stat-head { color: #637889; font-size: .82rem; font-weight: 700; }
-.stat-card strong {
-  display: block; margin: 15px 0 8px; color: var(--navy);
-  font-family: "Manrope", Arial, sans-serif;
-  font-size: clamp(1.15rem, 2vw, 1.55rem); font-weight: 800;
-  letter-spacing: -.035em; overflow-wrap: anywhere;
-}
-.stat-card small { color: #8795a1; font-size: .74rem; }
-.content-grid {
-  display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(280px, 1fr);
-  gap: 19px; margin-top: 20px;
-}
-.panel-title { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
-.panel-title h2 { margin-bottom: 4px; }
-.panel-title p { margin: 0; font-size: .83rem; }
-.panel > h2 { margin-bottom: 17px; }
-.quick-panel { display: flex; flex-direction: column; }
-.quick-action {
-  display: flex; width: 100%; min-height: 49px; align-items: center; gap: 10px;
-  margin: 6px 0; padding: 12px 14px; color: #175d53;
-  background: #f1f8f6; border: 1px solid #e1efeb; border-radius: 10px;
-  font-weight: 700; text-align: left; transition: background .16s ease, border-color .16s ease;
-}
-.quick-action:hover { background: #e6f4ef; border-color: #c9e5db; }
-
-/* Transaction rows */
-.rows { min-width: 0; overflow-wrap: anywhere; }
-.transaction-row {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 14px; padding: 13px 2px; border-bottom: 1px solid #edf1f4;
-}
-.transaction-row:last-child { border-bottom: 0; }
-.transaction-row small { display: block; margin-top: 3px; color: var(--muted); }
-.transaction-row strong { white-space: nowrap; }
-
-/* Deposit tabs and address */
-.asset-tabs { display: flex; flex-wrap: wrap; gap: 9px; margin: 15px 0; }
-.asset-tab {
-  min-height: 40px; padding: 9px 13px; color: #38566a; background: #fff;
-  border: 1px solid #cbd9e1; border-radius: 9px; font-size: .85rem; font-weight: 700;
-}
-.asset-tab:hover { background: #f3f8f7; }
-.asset-tab.active { color: #fff; background: var(--teal); border-color: var(--teal); }
-.address-box { padding: 17px; background: #f3f7f9; border: 1px solid #e5edf1; border-radius: 12px; }
-.address-label { letter-spacing: .08em; }
-.address-box code {
-  display: block; margin: 13px 0; padding: 11px; color: #173c4c;
-  background: #fff; border: 1px solid #e0e8ed; border-radius: 8px;
-  font-size: .85rem; overflow-wrap: anywhere; white-space: normal;
-}
-.address-box .secondary { min-height: 38px; }
-
-/* Forms and process */
-.stack { display: flex; flex-direction: column; gap: 14px; }
-.stack label { display: block; }
-.stack button[type="submit"] { width: 100%; margin-top: 4px; }
-.process > div {
-  display: flex; align-items: flex-start; gap: 13px;
-  padding: 15px 2px; border-bottom: 1px solid #edf1f4; font-size: .9rem;
-}
-.process > div:last-child { border-bottom: 0; }
-.process b {
-  display: grid; width: 34px; height: 34px; flex: 0 0 34px;
-  place-items: center; color: var(--teal-dark); background: var(--teal-soft);
-  border-radius: 9px; font-size: .8rem;
-}
-
-/* Statement table */
-.table-wrap { width: 100%; overflow-x: auto; border: 1px solid #e8eef2; border-radius: 10px; }
-table { width: 100%; border-collapse: collapse; font-size: .84rem; white-space: nowrap; }
-thead { background: #f5f8fa; }
-th { color: #526b7d; font-size: .73rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
-th, td { padding: 13px 14px; border-bottom: 1px solid #e9eff3; text-align: left; }
-tbody tr:last-child td { border-bottom: 0; }
-tbody tr:hover { background: #fafcfd; }
-td.empty { padding: 25px; color: #84939e; text-align: center; white-space: normal; }
-
-/* Footer */
-.app-footer {
-  padding: 24px 0 28px; color: #81909c;
-  border-top: 1px solid var(--line); font-size: .78rem; text-align: center;
-}
-
-/* Tablet */
-@media (max-width: 1100px) {
-  .sidebar { width: 230px; min-width: 230px; }
-  .main { padding-right: 24px; padding-left: 24px; }
-  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .content-grid { grid-template-columns: minmax(0, 1fr); }
-}
-
-/* Mobile */
-@media (max-width: 720px) {
-  .app { display: block; }
-  .sidebar {
-    position: relative; width: 100%; min-width: 0; height: auto;
-    padding: 12px 13px;
+const sb = window.supabase?.createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY,
+  {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+      flowType: "pkce"
+    }
   }
-  .sidebar .brand { margin: 0 5px 12px; font-size: 1.15rem; }
-  .sidebar .logo-mark { width: 36px; height: 36px; flex-basis: 36px; }
-  .sidebar .side-label, .side-bottom { display: none; }
-  .sidebar nav {
-    flex-direction: row; gap: 6px; padding-bottom: 3px;
-    overflow-x: auto; scrollbar-width: thin;
-  }
-  .sidebar .nav-link {
-    width: auto; min-width: max-content; min-height: 40px;
-    padding: 9px 12px; font-size: .8rem;
-  }
-  .main { padding: 0 17px; }
-  .topbar { min-height: 68px; }
-  .page { padding-top: 24px; }
-  .welcome { align-items: flex-start; flex-direction: column; }
-  .welcome > button { width: 100%; }
-  .panel, .stat-card { padding: 17px; }
-  .content-grid { gap: 14px; margin-top: 15px; }
-  .panel-title { align-items: flex-start; flex-direction: column; }
-  .panel-title .text-btn { padding-left: 0; }
+);
+
+/* 2. APPLICATION STATE */
+
+let user = null;
+let profile = null;
+let isAdmin = false;
+let signup = false;
+let recoveryMode = false;
+let currentAsset = "USDT";
+
+let authVersion = 0;
+let dataVersion = 0;
+let openingAccount = null;
+let openingUserId = null;
+
+let records = {
+  deposits: [],
+  withdrawals: [],
+  wallets: []
+};
+
+let adminRecords = {
+  users: [],
+  deposits: [],
+  withdrawals: []
+};
+
+/* 3. GENERAL UTILITIES */
+
+function message(id, text, error = false) {
+  const element = $(id);
+  if (!element) return;
+
+  element.textContent = text;
+  element.classList.toggle("error", error);
+  element.classList.toggle("success", !error && !!text);
 }
 
-@media (max-width: 480px) {
-  body { font-size: 14px; }
-  .auth-wrap { padding: 22px 13px; }
-  .auth-card { padding: 23px 19px; border-radius: 16px; }
-  .auth-brand { margin-bottom: 17px; }
-  .main { padding-right: 13px; padding-left: 13px; }
-  .topbar {
-    align-items: flex-start; flex-direction: column;
-    justify-content: center; gap: 7px; padding: 12px 0;
-  }
-  .user-chip b { max-width: 260px; }
-  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .stat-card { padding: 14px 12px; }
-  .stat-card strong { font-size: 1.05rem; }
-  .stat-card small { font-size: .68rem; }
-  .notice, .warning { padding: 13px; }
-  .asset-tabs { flex-direction: column; }
-  .asset-tab { width: 100%; }
-  .stack button[type="submit"] { min-height: 46px; }
-  .table-wrap { margin-right: -2px; }
+function escapeHTML(value) {
+  return String(value ?? "").replace(
+    /[&<>"']/g,
+    character => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[character]
+  );
 }
 
-@media (max-width: 350px) {
-  .stats { grid-template-columns: 1fr; }
-  .auth-card { padding: 20px 15px; }
+function formatAmount(value, asset) {
+  const number = Number(value);
+
+  if (!Number.isFinite(number)) return "0";
+
+  return number.toLocaleString("en-US", {
+    minimumFractionDigits: asset === "BTC" ? 0 : 2,
+    maximumFractionDigits: asset === "BTC" ? 8 : 6
+  });
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    scroll-behavior: auto !important;
-    transition-duration: .01ms !important;
-    animation-duration: .01ms !important;
-    animation-iteration-count: 1 !important;
+function validAmount(value) {
+  return Number.isFinite(value) &&
+    value > 0 &&
+    value <= 1000000000000;
+}
+
+function validAsset(asset) {
+  return ["USDT", "BTC"].includes(asset);
+}
+
+function busy(button, loading, text) {
+  if (!button) return;
+
+  if (loading) {
+    button.dataset.originalText =
+      button.dataset.originalText || button.textContent;
+
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+
+    if (text) button.textContent = text;
+  } else {
+    button.disabled = false;
+    button.removeAttribute("aria-busy");
+
+    if (button.dataset.originalText) {
+      button.textContent = button.dataset.originalText;
+      delete button.dataset.originalText;
+    }
   }
 }
+
+function resetRecords() {
+  records = {
+    deposits: [],
+    withdrawals: [],
+    wallets: []
+  };
+
+  adminRecords = {
+    users: [],
+    deposits: [],
+    withdrawals: []
+  };
+}
+
+function clearPasswords() {
+  [
+    "password",
+    "newPassword",
+    "confirmNewPassword"
+  ].forEach(id => {
+    if ($(id)) $(id).value = "";
+  });
+}
+
+function resetAccount() {
+  authVersion++;
+  dataVersion++;
+
+  user = null;
+  profile = null;
+  isAdmin = false;
+
+  openingAccount = null;
+  openingUserId = null;
+
+  resetRecords();
+
+  $("adminNav")?.classList.add("hidden");
+}
+
+function accountReady() {
+  return Boolean(
+    sb &&
+    user &&
+    profile &&
+    profile.account_status === "active"
+  );
+}
+
+function dateFormat(value) {
+  if (!value) return "—";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "—";
+
+  return date.toLocaleString();
+}
+
+/* 4. AUTHENTICATION SCREEN */
+
+function showAuth() {
+  $("authScreen")?.classList.remove("hidden");
+  $("app")?.classList.add("hidden");
+}
+
+function showDashboard() {
+  if (!accountReady() || recoveryMode) {
+    showAuth();
+    return;
+  }
+
+  const name =
+    profile.full_name ||
+    user.email ||
+    "NovaVest User";
+
+  if ($("userEmail")) {
+    $("userEmail").textContent = name;
+  }
+
+  if ($("avatar")) {
+    $("avatar").textContent =
+      name.charAt(0).toUpperCase();
+  }
+
+  $("adminNav")?.classList.toggle(
+    "hidden",
+    !isAdmin
+  );
+
+  $("authScreen")?.classList.add("hidden");
+  $("app")?.classList.remove("hidden");
+
+  go("overview");
+}
+
+function updateAuthInterface() {
+  if (!$("signupFields")) return;
+
+  $("signupFields").classList.toggle(
+    "hidden",
+    !signup
+  );
+
+  $("fullName").required = signup;
+  $("phone").required = signup;
+
+  $("authTitle").textContent = signup
+    ? "Create your NovaVest account"
+    : "Welcome back";
+
+  $("authDescription").textContent = signup
+    ? "Create your secure digital asset account."
+    : "Sign in securely to access your account.";
+
+  $("authSubmit").textContent = signup
+    ? "Create account"
+    : "Sign in";
+
+  $("switchText").textContent = signup
+    ? "Already have an account?"
+    : "New to NovaVest?";
+
+  $("switchAuth").textContent = signup
+    ? "Sign in"
+    : "Create account";
+
+  $("password").autocomplete = signup
+    ? "new-password"
+    : "current-password";
+
+  $("forgotPassword")?.parentElement.classList.toggle(
+    "hidden",
+    signup
+  );
+}
+
+function setRecovery(active) {
+  recoveryMode = active;
+
+  showAuth();
+
+  $("authForm")?.classList.toggle("hidden", active);
+
+  $("resetPasswordForm")?.classList.toggle(
+    "hidden",
+    !active
+  );
+
+  $("googleSignIn")?.classList.toggle("hidden", active);
+  $("switchText")?.classList.toggle("hidden", active);
+  $("switchAuth")?.classList.toggle("hidden", active);
+
+  if ($("authTitle")) {
+    $("authTitle").textContent = active
+      ? "Reset your password"
+      : "Welcome back";
+  }
+
+  if (!active) updateAuthInterface();
+}
+
+$("switchAuth")?.addEventListener("click", () => {
+  signup = !signup;
+  updateAuthInterface();
+  message("authMessage", "");
+});
+
+/* 5. VERIFY CUSTOMER PROFILE */
+
+async function verifyProfile(authUser) {
+  const { data, error } = await sb
+    .from("profiles")
+    .select("id, full_name, account_status")
+    .eq("id", authUser.id)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(
+      "Unable to verify your profile. " + error.message
+    );
+  }
+
+  if (!data) {
+    throw new Error(
+      "Your account profile has not been created. Contact support."
+    );
+  }
+
+  if (data.account_status !== "active") {
+    throw new Error(
+      "Your account is inactive or suspended. Contact support."
+    );
+  }
+
+  return data;
+}
+
+/* 6. VERIFY ADMINISTRATOR IDENTITY */
+
+async function verifyAdministrator(authUser) {
+  /*
+    Administrator identity is checked against the protected
+    novavest_admins table, not a client-editable profile role.
+
+    RLS must permit an administrator to read their own row.
+  */
+
+  const { data, error } = await sb
+    .from("novavest_admins")
+    .select("user_id")
+    .eq("user_id", authUser.id)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Administrator check:", error);
+
+    throw new Error(
+      "Administrator verification failed. Check your administrator permissions."
+    );
+  }
+
+  return Boolean(data);
+}
+
+/* 7. OPEN ACCOUNT */
+
+async function openAccount(authUser) {
+  if (!authUser?.id || recoveryMode) return;
+
+  if (
+    openingAccount &&
+    openingUserId === authUser.id
+  ) {
+    return openingAccount;
+  }
+
+  if (
+    accountReady() &&
+    user?.id === authUser.id
+  ) {
+    return;
+  }
+
+  const version = ++authVersion;
+
+  user = authUser;
+  showAuth();
+
+  const operation = (async () => {
+    try {
+      const account = await verifyProfile(authUser);
+
+      if (
+        version !== authVersion ||
+        user?.id !== authUser.id ||
+        recoveryMode
+      ) {
+        return;
+      }
+
+      const admin = await verifyAdministrator(authUser);
+
+      if (
+        version !== authVersion ||
+        user?.id !== authUser.id ||
+        recoveryMode
+      ) {
+        return;
+      }
+
+      profile = account;
+      isAdmin = admin;
+
+      showDashboard();
+
+      await loadAccountData();
+
+      if (version !== authVersion) return;
+
+      message(
+        "appMessage",
+        isAdmin
+          ? "Administrator access verified."
+          : "Welcome to your NovaVest account."
+      );
+
+    } catch (error) {
+      if (version !== authVersion) return;
+
+      resetAccount();
+      showAuth();
+
+      message(
+        "authMessage",
+        error.message || "Account verification failed.",
+        true
+      );
+
+      await sb.auth.signOut({
+        scope: "local"
+      });
+    }
+  })();
+
+  openingAccount = operation;
+  openingUserId = authUser.id;
+
+  try {
+    await operation;
+  } finally {
+    if (openingAccount === operation) {
+      openingAccount = null;
+      openingUserId = null;
+    }
+  }
+}
+
+/* 8. REGISTRATION AND LOGIN */
+
+$("authForm")?.addEventListener(
+  "submit",
+  async event => {
+    event.preventDefault();
+
+    if (!sb) {
+      return message(
+        "authMessage",
+        "Authentication service unavailable.",
+        true
+      );
+    }
+
+    const email = $("email").value.trim();
+    const password = $("password").value;
+    const fullName = $("fullName").value.trim();
+    const phone = $("phone").value.trim();
+
+    const button = $("authSubmit");
+
+    if (
+      !$("email").checkValidity() ||
+      password.length < 8
+    ) {
+      return message(
+        "authMessage",
+        "Enter a valid email and password of at least eight characters.",
+        true
+      );
+    }
+
+    if (signup && (!fullName || !phone)) {
+      return message(
+        "authMessage",
+        "Enter your full name and phone number.",
+        true
+      );
+    }
+
+    busy(
+      button,
+      true,
+      signup ? "Creating account..." : "Signing in..."
+    );
+
+    try {
+      if (signup) {
+        const { data, error } = await sb.auth.signUp({
+          email,
+          password,
+          options: {
+            emailRedirectTo: SITE_URL,
+            data: {
+              full_name: fullName,
+              phone
+            }
+          }
+        });
+
+        if (error) throw error;
+
+        if (!data.user) {
+          throw new Error("Account creation failed.");
+        }
+
+        clearPasswords();
+
+        if (!data.session) {
+          message(
+            "authMessage",
+            "Registration received. Check your email to confirm your account before signing in."
+          );
+          return;
+        }
+
+        await openAccount(data.session.user);
+
+      } else {
+        const { data, error } =
+          await sb.auth.signInWithPassword({
+            email,
+            password
+          });
+
+        if (error) throw error;
+
+        if (!data.session?.user) {
+          throw new Error("Unable to establish your login session.");
+        }
+
+        clearPasswords();
+
+        await openAccount(data.session.user);
+      }
+
+    } catch (error) {
+      message(
+        "authMessage",
+        error.message || "Authentication failed.",
+        true
+      );
+
+    } finally {
+      busy(button, false);
+    }
+  }
+);
+
+/* 9. GOOGLE SIGN-IN */
+
+$("googleSignIn")?.addEventListener(
+  "click",
+  async () => {
+    if (!sb) {
+      return message(
+        "authMessage",
+        "Authentication service unavailable.",
+        true
+      );
+    }
+
+    const button = $("googleSignIn");
+
+    busy(button, true, "Connecting to Google...");
+
+    try {
+      const { error } = await sb.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: SITE_URL
+        }
+      });
+
+      if (error) throw error;
+
+    } catch (error) {
+      message(
+        "authMessage",
+        error.message || "Google sign-in failed.",
+        true
+      );
+
+      busy(button, false);
+    }
+  }
+);
+
+/* 10. PASSWORD RECOVERY */
+
+$("forgotPassword")?.addEventListener(
+  "click",
+  async event => {
+    event.preventDefault();
+
+    const email = $("email").value.trim();
+
+    if (!email || !$("email").checkValidity()) {
+      return message(
+        "authMessage",
+        "Enter your email address first.",
+        true
+      );
+    }
+
+    try {
+      const { error } =
+        await sb.auth.resetPasswordForEmail(email, {
+          redirectTo: SITE_URL
+        });
+
+      if (error) throw error;
+
+      message(
+        "authMessage",
+        "If this email is registered, a password reset link will be sent."
+      );
+
+    } catch (error) {
+      message(
+        "authMessage",
+        error.message || "Unable to request password reset.",
+        true
+      );
+    }
+  }
+);
+
+$("resetPasswordForm")?.addEventListener(
+  "submit",
+  async event => {
+    event.preventDefault();
+
+    const password = $("newPassword").value;
+    const confirmation = $("confirmNewPassword").value;
+    const button = $("saveNewPassword");
+
+    if (
+      password.length < 8 ||
+      password !== confirmation
+    ) {
+      return message(
+        "resetMessage",
+        "Passwords must match and contain at least eight characters.",
+        true
+      );
+    }
+
+    if (!sb || !recoveryMode) {
+      return message(
+        "resetMessage",
+        "Open a valid password recovery link first.",
+        true
+      );
+    }
+
+    busy(button, true, "Updating password...");
+
+    try {
+      const { error } = await sb.auth.updateUser({
+        password
+      });
+
+      if (error) throw error;
+
+      const result = await sb.auth.signOut();
+
+      if (result.error) throw result.error;
+
+      resetAccount();
+      signup = false;
+      setRecovery(false);
+      clearPasswords();
+
+      message(
+        "authMessage",
+        "Password updated. You can now sign in."
+      );
+
+    } catch (error) {
+      message(
+        "resetMessage",
+        error.message || "Password update failed.",
+        true
+      );
+
+    } finally {
+      busy(button, false);
+    }
+  }
+);
+
+/* 11. SIGN OUT */
+
+$("signOut")?.addEventListener(
+  "click",
+  async () => {
+    if (!sb) return;
+
+    try {
+      const { error } = await sb.auth.signOut();
+
+      if (error) throw error;
+
+      resetAccount();
+      clearPasswords();
+      showAuth();
+
+      message(
+        "authMessage",
+        "You have signed out successfully."
+      );
+
+    } catch (error) {
+      message(
+        "appMessage",
+        error.message || "Sign-out failed.",
+        true
+      );
+    }
+  }
+);
+
+/* 12. NAVIGATION */
+
+function go(page) {
+  if (!accountReady()) return;
+
+  if (page === "admin" && !isAdmin) {
+    return message(
+      "appMessage",
+      "Administrator access required.",
+      true
+    );
+  }
+
+  const target = $("page-" + page);
+  if (!target) return;
+
+  document.querySelectorAll(".page").forEach(
+    element => element.classList.remove("active")
+  );
+
+  target.classList.add("active");
+
+  document.querySelectorAll("[data-page]").forEach(
+    button => {
+      button.classList.toggle(
+        "active",
+        button.dataset.page === page
+      );
+    }
+  );
+
+  if ($("crumb")) {
+    $("crumb").textContent =
+      page === "admin"
+        ? "Administration"
+        : page.charAt(0).toUpperCase() + page.slice(1);
+  }
+
+  if (page === "withdraw") {
+    fillWithdrawalWallets();
+  }
+
+  if (page === "admin") {
+    loadAdminData();
+  }
+}
+
+document.querySelectorAll(
+  "[data-page], [data-goto]"
+).forEach(element => {
+  element.addEventListener("click", () => {
+    go(element.dataset.page || element.dataset.goto);
+  });
+});
+
+/* 13. CUSTOMER DATA */
+
+async function loadAccountData() {
+  if (!accountReady()) return false;
+
+  const uid = user.id;
+  const version = ++dataVersion;
+
+  const tables = [
+    "deposits",
+    "withdrawals",
+    "wallets"
+  ];
+
+  try {
+    const results = await Promise.all(
+      tables.map(table =>
+        sb
+          .from(table)
+          .select("*")
+          .eq("user_id", uid)
+          .order("created_at", {
+            ascending: false
+          })
+      )
+    );
+
+    results.forEach((result, index) => {
+      if (result.error) {
+        throw new Error(
+          tables[index] + ": " + result.error.message
+        );
+      }
+    });
+
+    if (
+      version !== dataVersion ||
+      user?.id !== uid ||
+      !accountReady()
+    ) {
+      return false;
+    }
+
+    records.deposits = results[0].data || [];
+    records.withdrawals = results[1].data || [];
+    records.wallets = results[2].data || [];
+
+    renderCustomer();
+    return true;
+
+  } catch (error) {
+    if (version !== dataVersion || user?.id !== uid) {
+      return false;
+    }
+
+    resetRecords();
+    renderCustomer();
+
+    message(
+      "appMessage",
+      "Unable to load records: " + error.message,
+      true
+    );
+
+    return false;
+  }
+}
+
+/* 14. TRANSACTION HISTORY */
+
+function allRows() {
+  return [
+    ...records.deposits.map(row => ({
+      ...row,
+      type: "Deposit"
+    })),
+    ...records.withdrawals.map(row => ({
+      ...row,
+      type: "Withdrawal"
+    }))
+  ].sort(
+    (a, b) =>
+      new Date(b.created_at || 0) -
+      new Date(a.created_at || 0)
+  );
+}
+
+/* 15. CUSTOMER DASHBOARD */
+
+function renderCustomer() {
+  /*
+    Do not manufacture account balances from unverified
+    customer-submitted deposit records.
+
+    A production balance should come from a trusted,
+    reconciled server-side ledger calculation.
+  */
+
+  if ($("balanceUSDT")) {
+    $("balanceUSDT").textContent = "Not reconciled";
+  }
+
+  if ($("balanceBTC")) {
+    $("balanceBTC").textContent = "Not reconciled";
+  }
+
+  if ($("depositsTotal")) {
+    $("depositsTotal").textContent =
+      records.deposits.filter(
+        row => row.status === "verified"
+      ).length;
+  }
+
+  if ($("withdrawalsTotal")) {
+    $("withdrawalsTotal").textContent =
+      records.withdrawals.filter(
+        row => row.status === "completed"
+      ).length;
+  }
+
+  const rows = allRows();
+
+  if ($("statementRows")) {
+    $("statementRows").innerHTML = rows.length
+      ? rows.map(row => `
+          <tr>
+            <td>${escapeHTML(dateFormat(row.created_at))}</td>
+            <td>${escapeHTML(row.type)}</td>
+            <td>${escapeHTML(row.asset)}</td>
+            <td>${escapeHTML(formatAmount(row.amount, row.asset))}</td>
+            <td>${escapeHTML(row.status)}</td>
+            <td>${escapeHTML(row.transaction_hash || row.id)}</td>
+          </tr>
+        `).join("")
+      : `
+          <tr>
+            <td colspan="6" class="empty">
+              No activity recorded yet.
+            </td>
+          </tr>
+        `;
+  }
+
+  if ($("recentRows")) {
+    $("recentRows").innerHTML = rows.length
+      ? rows.slice(0, 5).map(row => `
+          <div class="transaction-row">
+            <b>${escapeHTML(row.type)}</b>
+            ${escapeHTML(formatAmount(row.amount, row.asset))}
+            ${escapeHTML(row.asset)}
+            · ${escapeHTML(row.status)}
+          </div>
+        `).join("")
+      : "No transactions recorded yet.";
+  }
+
+  renderWallets();
+  fillWithdrawalWallets();
+}
+
+/* 16. WALLET MANAGEMENT */
+
+function renderWallets() {
+  if (!$("walletRows")) return;
+
+  $("walletRows").innerHTML = records.wallets.length
+    ? records.wallets.map(wallet => `
+        <div class="transaction-row">
+          <b>${escapeHTML(wallet.label || "Wallet")}</b>
+          (${escapeHTML(wallet.asset)})
+          <br>
+          <small>${escapeHTML(wallet.address)}</small>
+          <button
+            type="button"
+            class="text-btn"
+            data-remove-wallet="${escapeHTML(wallet.id)}"
+          >
+            Remove
+          </button>
+        </div>
+      `).join("")
+    : "No wallets saved.";
+}
+
+function fillWithdrawalWallets() {
+  if (!$("withdrawAsset") || !$("withdrawWallet")) return;
+
+  const asset = $("withdrawAsset").value;
+  const select = $("withdrawWallet");
+  const previous = select.value;
+
+  select.replaceChildren(
+    new Option("Select a saved wallet", "")
+  );
+
+  records.wallets
+    .filter(wallet => wallet.asset === asset)
+    .forEach(wallet => {
+      select.add(
+        new Option(
+          `${wallet.label || wallet.address} (${wallet.asset})`,
+          wallet.id
+        )
+      );
+    });
+
+  if (
+    [...select.options].some(
+      option => option.value === previous
+    )
+  ) {
+    select.value = previous;
+  }
+}
+
+$("withdrawAsset")?.addEventListener(
+  "change",
+  fillWithdrawalWallets
+);
+
+$("walletRows")?.addEventListener(
+  "click",
+  async event => {
+    const button = event.target.closest(
+      "[data-remove-wallet]"
+    );
+
+    if (!button || !accountReady()) return;
+
+    if (!confirm("Remove this saved wallet?")) return;
+
+    const uid = user.id;
+
+    try {
+      const { error } = await sb
+        .from("wallets")
+        .delete()
+        .eq("id", button.dataset.removeWallet)
+        .eq("user_id", uid);
+
+      if (error) throw error;
+
+      if (user?.id === uid) {
+        await loadAccountData();
+      }
+
+    } catch (error) {
+      message(
+        "walletMessage",
+        error.message || "Unable to remove wallet.",
+        true
+      );
+    }
+  }
+);
+
+$("walletForm")?.addEventListener(
+  "submit",
+  async event => {
+    event.preventDefault();
+
+    if (!accountReady()) {
+      return message(
+        "walletMessage",
+        "Sign in with an active account.",
+        true
+      );
+    }
+
+    const address = $("walletAddress").value.trim();
+    const asset = $("walletAsset").value;
+    const label = $("walletLabel").value.trim();
+
+    if (!validAsset(asset) || address.length < 16) {
+      return message(
+        "walletMessage",
+        "Enter a valid wallet address and asset.",
+        true
+      );
+    }
+
+    const form = event.currentTarget;
+    const button = form.querySelector('[type="submit"]');
+    const uid = user.id;
+
+    busy(button, true, "Saving wallet...");
+
+    try {
+      const { error } = await sb
+        .from("wallets")
+        .insert({
+          user_id: uid,
+          asset,
+          address,
+          label
+        });
+
+      if (error) throw error;
+
+      if (user?.id !== uid) return;
+
+      form.reset();
+
+      message(
+        "walletMessage",
+        "Wallet saved. Always verify the network before requesting a payout."
+      );
+
+      await loadAccountData();
+
+    } catch (error) {
+      if (user?.id === uid) {
+        message(
+          "walletMessage",
+          error.message || "Unable to save wallet.",
+          true
+        );
+      }
+
+    } finally {
+      busy(button, false);
+    }
+  }
+);
+
+/* 17. DEPOSIT NETWORK DISPLAY */
+
+function updateAddress() {
+  if (!$("depositNetwork")) return;
+
+  $("depositNetwork").textContent =
+    currentAsset === "USDT"
+      ? "TRON (TRC20)"
+      : "Bitcoin network";
+
+  $("depositAddress").textContent = "Not configured";
+
+  if ($("copyAddress")) {
+    $("copyAddress").disabled = true;
+  }
+
+  if ($("depositAsset")) {
+    $("depositAsset").value = currentAsset;
+  }
+}
+
+document.querySelectorAll("[data-asset]").forEach(
+  button => {
+    button.addEventListener("click", () => {
+      const asset = button.dataset.asset;
+
+      if (!validAsset(asset)) return;
+
+      currentAsset = asset;
+
+      document.querySelectorAll("[data-asset]").forEach(
+        element => {
+          element.classList.toggle(
+            "active",
+            element === button
+          );
+        }
+      );
+
+      updateAddress();
+    });
+  }
+);
+
+$("depositAsset")?.addEventListener(
+  "change",
+  () => {
+    currentAsset = $("depositAsset").value;
+
+    document.querySelectorAll("[data-asset]").forEach(
+      element => {
+        element.classList.toggle(
+          "active",
+          element.dataset.asset === currentAsset
+        );
+      }
+    );
+
+    updateAddress();
+  }
+);
+
+/* 18. SUBMIT PENDING CUSTOMER REQUEST */
+
+async function insertPendingRequest(
+  table,
+  payload,
+  messageId,
+  form
+) {
+  if (!accountReady()) {
+    return message(
+      messageId,
+      "Sign in with an active account.",
+      true
+    );
+  }
+
+  const uid = user.id;
+  const button = form.querySelector('[type="submit"]');
+
+  busy(button, true, "Submitting...");
+
+  try {
+    const { error } = await sb
+      .from(table)
+      .insert({
+        ...payload,
+        user_id: uid,
+        status: "pending"
+      });
+
+    if (error) throw error;
+
+    if (user?.id !== uid) return;
+
+    form.reset();
+
+    message(
+      messageId,
+      "Your request has been submitted for review. Submission is not confirmation of a transfer or credit."
+    );
+
+    await loadAccountData();
+
+  } catch (error) {
+    if (user?.id === uid) {
+      message(
+        messageId,
+        error.message || "Unable to submit request.",
+        true
+      );
+    }
+
+  } finally {
+    busy(button, false);
+  }
+}
+
+/* 19. DEPOSIT SUBMISSION */
+
+$("depositForm")?.addEventListener(
+  "submit",
+  async event => {
+    event.preventDefault();
+
+    const rawAmount = $("depositAmount").value.trim();
+    const amount = Number(rawAmount);
+    const asset = $("depositAsset").value;
+    const transactionHash = $("depositTx").value.trim();
+
+    if (
+      !rawAmount ||
+      !validAmount(amount) ||
+      !validAsset(asset) ||
+      !transactionHash
+    ) {
+      return message(
+        "depositMessage",
+        "Enter a valid amount, asset and transaction reference.",
+        true
+      );
+    }
+
+    await insertPendingRequest(
+      "deposits",
+      {
+        asset,
+        amount,
+        transaction_hash: transactionHash,
+        sender_wallet: $("senderWallet").value.trim()
+      },
+      "depositMessage",
+      event.currentTarget
+    );
+  }
+);
+
+/* 20. WITHDRAWAL SUBMISSION */
+
+$("withdrawForm")?.addEventListener(
+  "submit",
+  async event => {
+    event.preventDefault();
+
+    const rawAmount = $("withdrawAmount").value.trim();
+    const amount = Number(rawAmount);
+    const asset = $("withdrawAsset").value;
+    const walletId = $("withdrawWallet").value;
+
+    const walletExists = records.wallets.some(
+      wallet =>
+        wallet.id === walletId &&
+        wallet.asset === asset
+    );
+
+    if (
+      !rawAmount ||
+      !validAmount(amount) ||
+      !validAsset(asset) ||
+      !walletExists
+    ) {
+      return message(
+        "withdrawMessage",
+        "Enter a valid amount and select a matching saved wallet.",
+        true
+      );
+    }
+
+    /*
+      The database must independently check available funds
+      and reserve them atomically. This browser check is
+      not a financial authorization.
+    */
+
+    await insertPendingRequest(
+      "withdrawals",
+      {
+        asset,
+        amount,
+        wallet_id: walletId
+      },
+      "withdrawMessage",
+      event.currentTarget
+    );
+  }
+);
+
+/* 21. CSV EXPORT */
+
+$("exportCsv")?.addEventListener(
+  "click",
+  () => {
+    if (!accountReady()) return;
+
+    const rows = allRows();
+
+    if (!rows.length) {
+      return message(
+        "appMessage",
+        "No transactions available to export.",
+        true
+      );
+    }
+
+    const fields = [
+      "created_at",
+      "type",
+      "asset",
+      "amount",
+      "status",
+      "transaction_hash"
+    ];
+
+    function csvValue(value) {
+      const text = String(value ?? "");
+
+      const safe = /^[=+@\-\t\r\n]/.test(text)
+        ? "'" + text
+        : text;
+
+      return '"' + safe.replace(/"/g, '""') + '"';
+    }
+
+    const csv = [
+      fields.join(","),
+      ...rows.map(row =>
+        fields.map(field => csvValue(row[field])).join(",")
+      )
+    ].join("\r\n");
+
+    const blob = new Blob(
+      [csv],
+      { type: "text/csv;charset=utf-8" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "novavest-statement.csv";
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+);
+
+/* =========================================================
+   22. ADMINISTRATOR WORKSPACE
+   ========================================================= */
+
+function createAdminWorkspace() {
+  if ($("page-admin")) return;
+
+  const nav = document.querySelector(".sidebar nav");
+  const main = document.querySelector(".main");
+
+  if (!nav || !main) return;
+
+  const adminButton = document.createElement("button");
+
+  adminButton.type = "button";
+  adminButton.id = "adminNav";
+  adminButton.className = "nav-link hidden";
+  adminButton.dataset.page = "admin";
+  adminButton.textContent = "⚙ Administration";
+
+  nav.appendChild(adminButton);
+
+  adminButton.addEventListener("click", () => {
+    go("admin");
+  });
+
+  const section = document.createElement("section");
+
+  section.className = "page";
+  section.id = "page-admin";
+
+  section.innerHTML = `
+    <div class="page-heading">
+      <div class="eyebrow">NOVAVEST MANAGEMENT</div>
+      <h1>Administrator workspace</h1>
+      <p class="muted">
+        Secure management of customer accounts and transaction requests.
+      </p>
+    </div>
+
+    <div class="notice">
+      <b>Administrator access</b>
+      <span>
+        All financial approvals and account-management changes
+        must be authorised and recorded by the server.
+      </span>
+    </div>
+
+    <div class="stats">
+      <article class="stat-card">
+        <div class="stat-head">Customer accounts</div>
+        <strong id="adminUserCount">—</strong>
+        <small>Registered accounts</small>
+      </article>
+
+      <article class="stat-card">
+        <div class="stat-head">Pending deposits</div>
+        <strong id="adminDepositCount">—</strong>
+        <small>Awaiting review</small>
+      </article>
+
+      <article class="stat-card">
+        <div class="stat-head">Pending withdrawals</div>
+        <strong id="adminWithdrawalCount">—</strong>
+        <small>Awaiting review</small>
+      </article>
+    </div>
+
+    <article class="panel">
+      <div class="panel-title">
+        <h2>Customer accounts</h2>
+        <button class="secondary" id="adminRefresh" type="button">
+          Refresh
+        </button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Customer ID</th>
+              <th>Name</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="adminUsersRows">
+            <tr><td colspan="4">Loading accounts...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="panel">
+      <h2>Deposit review queue</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Customer</th>
+              <th>Asset</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Reference</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="adminDepositsRows">
+            <tr><td colspan="7">Loading deposits...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="panel">
+      <h2>Withdrawal review queue</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Customer</th>
+              <th>Asset</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="adminWithdrawalsRows">
+            <tr><td colspan="6">Loading withdrawals...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+  `;
+
+  main.appendChild(section);
+
+  $("adminRefresh")?.addEventListener(
+    "click",
+    loadAdminData
+  );
+
+  section.addEventListener(
+    "click",
+    handleAdminAction
+  );
+}
+
+/* 23. LOAD ADMIN DATA */
+
+async function loadAdminData() {
+  if (!accountReady() || !isAdmin) return;
+
+  const button = $("adminRefresh");
+
+  busy(button, true, "Refreshing...");
+
+  try {
+    /*
+      These queries require administrator SELECT policies
+      on profiles, deposits and withdrawals.
+    */
+
+    const [usersResult, depositsResult, withdrawalsResult] =
+      await Promise.all([
+        sb
+          .from("profiles")
+          .select("id, full_name, account_status, created_at")
+          .order("created_at", { ascending: false })
+          .limit(200),
+
+        sb
+          .from("deposits")
+          .select("id, user_id, asset, amount, status, transaction_hash, created_at")
+          .order("created_at", { ascending: false })
+          .limit(200),
+
+        sb
+          .from("withdrawals")
+          .select("id, user_id, asset, amount, status, wallet_id, created_at")
+          .order("created_at", { ascending: false })
+          .limit(200)
+      ]);
+
+    if (usersResult.error) throw usersResult.error;
+    if (depositsResult.error) throw depositsResult.error;
+    if (withdrawalsResult.error) throw withdrawalsResult.error;
+
+    if (!accountReady() || !isAdmin) return;
+
+    adminRecords.users = usersResult.data || [];
+    adminRecords.deposits = depositsResult.data || [];
+    adminRecords.withdrawals = withdrawalsResult.data || [];
+
+    renderAdmin();
+
+  } catch (error) {
+    console.error("Admin dashboard:", error);
+
+    message(
+      "appMessage",
+      "Administrator data could not be loaded. Check the administrator RLS policies: " + error.message,
+      true
+    );
+
+  } finally {
+    busy(button, false);
+  }
+}
+
+/* 24. RENDER ADMIN DATA */
+
+function renderAdmin() {
+  const users = adminRecords.users;
+  const deposits = adminRecords.deposits;
+  const withdrawals = adminRecords.withdrawals;
+
+  $("adminUserCount").textContent = users.length;
+
+  $("adminDepositCount").textContent =
+    deposits.filter(row => row.status === "pending").length;
+
+  $("adminWithdrawalCount").textContent =
+    withdrawals.filter(row => row.status === "pending").length;
+
+  $("adminUsersRows").innerHTML = users.length
+    ? users.map(account => `
+        <tr>
+          <td>${escapeHTML(account.id)}</td>
+          <td>${escapeHTML(account.full_name || "Customer")}</td>
+          <td>${escapeHTML(account.account_status || "unknown")}</td>
+          <td>
+            ${
+              account.account_status === "active"
+                ? `<button class="text-btn" data-admin-action="suspend" data-user-id="${escapeHTML(account.id)}">Suspend</button>`
+                : `<button class="text-btn" data-admin-action="reactivate" data-user-id="${escapeHTML(account.id)}">Reactivate</button>`
+            }
+          </td>
+        </tr>
+      `).join("")
+    : `<tr><td colspan="4">No customer accounts found.</td></tr>`;
+
+  $("adminDepositsRows").innerHTML = deposits.length
+    ? deposits.map(row => `
+        <tr>
+          <td>${escapeHTML(dateFormat(row.created_at))}</td>
+          <td>${escapeHTML(row.user_id)}</td>
+          <td>${escapeHTML(row.asset)}</td>
+          <td>${escapeHTML(formatAmount(row.amount, row.asset))}</td>
+          <td>${escapeHTML(row.status)}</td>
+          <td>${escapeHTML(row.transaction_hash || "—")}</td>
+          <td>
+            ${
+              row.status === "pending"
+                ? `
+                  <button class="text-btn" data-admin-action="verify-deposit" data-record-id="${escapeHTML(row.id)}">Review</button>
+                `
+                : "—"
+            }
+          </td>
+        </tr>
+      `).join("")
+    : `<tr><td colspan="7">No deposit records.</td></tr>`;
+
+  $("adminWithdrawalsRows").innerHTML = withdrawals.length
+    ? withdrawals.map(row => `
+        <tr>
+          <td>${escapeHTML(dateFormat(row.created_at))}</td>
+          <td>${escapeHTML(row.user_id)}</td>
+          <td>${escapeHTML(row.asset)}</td>
+          <td>${escapeHTML(formatAmount(row.amount, row.asset))}</td>
+          <td>${escapeHTML(row.status)}</td>
+          <td>
+            ${
+              row.status === "pending"
+                ? `
+                  <button class="text-btn" data-admin-action="review-withdrawal" data-record-id="${escapeHTML(row.id)}">Review</button>
+                `
+                : "—"
+            }
+          </td>
+        </tr>
+      `).join("")
+    : `<tr><td colspan="6">No withdrawal requests.</td></tr>`;
+}
+
+/* 25. SECURE ADMIN ACTIONS */
+
+async function callAdminFunction(name, parameters) {
+  if (!accountReady() || !isAdmin) {
+    throw new Error("Administrator access required.");
+  }
+
+  /*
+    The corresponding PostgreSQL functions must verify
+    the authenticated administrator again on the server.
+  */
+
+  const { data, error } = await sb.rpc(name, parameters);
+
+  if (error) throw error;
+
+  return data;
+}
+
+async function handleAdminAction(event) {
+  const button = event.target.closest("[data-admin-action]");
+
+  if (!button || !accountReady() || !isAdmin) return;
+
+  const action = button.dataset.adminAction;
+  const userId = button.dataset.userId;
+  const recordId = button.dataset.recordId;
+
+  try {
+    if (action === "suspend" || action === "reactivate") {
+      const status = action === "suspend" ? "suspended" : "active";
+
+      if (!confirm(
+        `Are you sure you want to set this account to ${status}?`
+      )) return;
+
+      await callAdminFunction(
+        "novavest_admin_set_account_status",
+        {
+          p_user_id: userId,
+          p_status: status
+        }
+      );
+
+      message("appMessage", `Account status changed to ${status}.`);
+    }
+
+    if (action === "verify-deposit") {
+      const decision = prompt(
+        "Enter VERIFIED to approve after independent transaction verification, or REJECT to reject:"
+      );
+
+      if (!decision) return;
+
+      const normalized = decision.trim().toUpperCase();
+
+      if (!["VERIFIED", "REJECT"].includes(normalized)) {
+        throw new Error("Enter VERIFIED or REJECT.");
+      }
+
+      const note = prompt("Enter your review note:") || "";
+
+      await callAdminFunction(
+        "novavest_admin_review_deposit",
+        {
+          p_deposit_id: recordId,
+          p_decision: normalized,
+          p_note: note
+        }
+      );
+
+      message("appMessage", "Deposit review submitted.");
+    }
+
+    if (action === "review-withdrawal") {
+      const decision = prompt(
+        "Enter APPROVE or REJECT:"
+      );
+
+      if (!decision) return;
+
+      const normalized = decision.trim().toUpperCase();
+
+      if (!["APPROVE", "REJECT"].includes(normalized)) {
+        throw new Error("Enter APPROVE or REJECT.");
+      }
+
+      const note = prompt("Enter your review note:") || "";
+
+      await callAdminFunction(
+        "novavest_admin_review_withdrawal",
+        {
+          p_withdrawal_id: recordId,
+          p_decision: normalized,
+          p_note: note
+        }
+      );
+
+      message("appMessage", "Withdrawal review submitted.");
+    }
+
+    await loadAdminData();
+
+    if (user?.id) {
+      await loadAccountData();
+    }
+
+  } catch (error) {
+    console.error("Admin action:", error);
+
+    message(
+      "appMessage",
+      error.message || "Administrator action failed.",
+      true
+    );
+  }
+}
+
+/* 26. AUTHENTICATION SESSION EVENTS */
+
+function initializeAuthentication() {
+  updateAddress();
+  updateAuthInterface();
+  createAdminWorkspace();
+  showAuth();
+
+  if (!sb) {
+    message(
+      "authMessage",
+      "Unable to connect to Supabase. Check your configuration.",
+      true
+    );
+    return;
+  }
+
+  sb.auth.onAuthStateChange((event, session) => {
+    if (event === "PASSWORD_RECOVERY") {
+      authVersion++;
+      user = session?.user || null;
+      setRecovery(true);
+      return;
+    }
+
+    if (event === "SIGNED_OUT") {
+      resetAccount();
+      showAuth();
+      return;
+    }
+
+    if (
+      event === "INITIAL_SESSION" ||
+      event === "SIGNED_IN" ||
+      event === "USER_UPDATED"
+    ) {
+      if (session?.user && !recoveryMode) {
+        const sessionUser = session.user;
+
+        setTimeout(() => {
+          if (!recoveryMode) {
+            openAccount(sessionUser);
+          }
+        }, 0);
+
+      } else if (!session?.user) {
+        resetAccount();
+        showAuth();
+      }
+    }
+  });
+}
+
+/* 27. START APPLICATION */
+
+initializeAuthentication();
