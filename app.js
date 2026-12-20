@@ -1391,3 +1391,9 @@ if (!sb) {
 console.log(
   "NovaVest application initialized."
 );
+sb.auth.signInWithOAuth({
+  provider: "google",
+  options: {
+    redirectTo: window.location.origin + window.location.pathname
+  }
+});
