@@ -1,9 +1,22 @@
+
 "use strict";
 
-/* =====================================================
-   NOVAVEST APPLICATION
-   Authentication and account management
-   ===================================================== */
+/* =========================================================
+   NOVAVEST
+   Supabase authentication, customer workspace and admin UI
+
+   Admin identity:
+   public.novavest_admins
+
+   Customer data:
+   profiles, wallets, deposits, withdrawals
+
+   IMPORTANT:
+   Financial approvals and account administration must be
+   performed by protected server-side database functions.
+   ========================================================= */
+
+/* 1. CONFIGURATION */
 
 const SUPABASE_URL =
   "https://dqwkykmfnueotkrzmali.supabase.co";
@@ -29,15 +42,13 @@ const sb = window.supabase?.createClient(
   }
 );
 
-/* =====================================================
-   APPLICATION STATE
-   ===================================================== */
+/* 2. APPLICATION STATE */
 
 let user = null;
 let profile = null;
+let isAdmin = false;
 let signup = false;
 let recoveryMode = false;
-let isAdmin = false;
 let currentAsset = "USDT";
 
 let authVersion = 0;
@@ -48,13 +59,16 @@ let openingUserId = null;
 let records = {
   deposits: [],
   withdrawals: [],
-  wallets: [],
-  ledger: []
+  wallets: []
 };
 
-/* =====================================================
-   UTILITIES
-   ===================================================== */
+let adminRecords = {
+  users: [],
+  deposits: [],
+  withdrawals: []
+};
+
+/* 3. GENERAL UTILITIES */
 
 function message(id, text, error = false) {
   const element = $(id);
@@ -62,10 +76,7 @@ function message(id, text, error = false) {
 
   element.textContent = text;
   element.classList.toggle("error", error);
-  element.classList.toggle(
-    "success",
-    !error && Boolean(text)
-  );
+  element.classList.toggle("success", !error && !!text);
 }
 
 function escapeHTML(value) {
@@ -81,7 +92,7 @@ function escapeHTML(value) {
   );
 }
 
-function amountFmt(value, asset) {
+function formatAmount(value, asset) {
   const number = Number(value);
 
   if (!Number.isFinite(number)) return "0";
@@ -106,19 +117,20 @@ function busy(button, loading, text) {
   if (!button) return;
 
   if (loading) {
-    button.dataset.original =
-      button.dataset.original || button.textContent;
+    button.dataset.originalText =
+      button.dataset.originalText || button.textContent;
 
     button.disabled = true;
     button.setAttribute("aria-busy", "true");
-    button.textContent = text;
+
+    if (text) button.textContent = text;
   } else {
     button.disabled = false;
-    button.setAttribute("aria-busy", "false");
+    button.removeAttribute("aria-busy");
 
-    if (button.dataset.original) {
-      button.textContent = button.dataset.original;
-      delete button.dataset.original;
+    if (button.dataset.originalText) {
+      button.textContent = button.dataset.originalText;
+      delete button.dataset.originalText;
     }
   }
 }
@@ -127,9 +139,24 @@ function resetRecords() {
   records = {
     deposits: [],
     withdrawals: [],
-    wallets: [],
-    ledger: []
+    wallets: []
   };
+
+  adminRecords = {
+    users: [],
+    deposits: [],
+    withdrawals: []
+  };
+}
+
+function clearPasswords() {
+  [
+    "password",
+    "newPassword",
+    "confirmNewPassword"
+  ].forEach(id => {
+    if ($(id)) $(id).value = "";
+  });
 }
 
 function resetAccount() {
@@ -157,16 +184,17 @@ function accountReady() {
   );
 }
 
-function clearPasswords() {
-  ["password", "newPassword", "confirmNewPassword"]
-    .forEach(id => {
-      if ($(id)) $(id).value = "";
-    });
+function dateFormat(value) {
+  if (!value) return "—";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "—";
+
+  return date.toLocaleString();
 }
 
-/* =====================================================
-   AUTHENTICATION SCREEN
-   ===================================================== */
+/* 4. AUTHENTICATION SCREEN */
 
 function showAuth() {
   $("authScreen")?.classList.remove("hidden");
@@ -184,35 +212,43 @@ function showDashboard() {
     user.email ||
     "NovaVest User";
 
-  $("userEmail").textContent = name;
-  $("avatar").textContent =
-    name.charAt(0).toUpperCase();
+  if ($("userEmail")) {
+    $("userEmail").textContent = name;
+  }
+
+  if ($("avatar")) {
+    $("avatar").textContent =
+      name.charAt(0).toUpperCase();
+  }
 
   $("adminNav")?.classList.toggle(
     "hidden",
     !isAdmin
   );
 
-  $("authScreen").classList.add("hidden");
-  $("app").classList.remove("hidden");
+  $("authScreen")?.classList.add("hidden");
+  $("app")?.classList.remove("hidden");
 
   go("overview");
 }
 
 function updateAuthInterface() {
+  if (!$("signupFields")) return;
+
   $("signupFields").classList.toggle(
     "hidden",
     !signup
   );
 
   $("fullName").required = signup;
+  $("phone").required = signup;
 
   $("authTitle").textContent = signup
     ? "Create your NovaVest account"
     : "Welcome back";
 
   $("authDescription").textContent = signup
-    ? "Create your account to access NovaVest services."
+    ? "Create your secure digital asset account."
     : "Sign in securely to access your account.";
 
   $("authSubmit").textContent = signup
@@ -231,7 +267,7 @@ function updateAuthInterface() {
     ? "new-password"
     : "current-password";
 
-  $("forgotPassword").parentElement.classList.toggle(
+  $("forgotPassword")?.parentElement.classList.toggle(
     "hidden",
     signup
   );
@@ -242,53 +278,90 @@ function setRecovery(active) {
 
   showAuth();
 
-  $("authForm").classList.toggle("hidden", active);
-  $("resetPasswordForm").classList.toggle(
+  $("authForm")?.classList.toggle("hidden", active);
+
+  $("resetPasswordForm")?.classList.toggle(
     "hidden",
     !active
   );
-  $("googleSignIn").classList.toggle("hidden", active);
-  $("switchText").classList.toggle("hidden", active);
-  $("switchAuth").classList.toggle("hidden", active);
 
-  $("authTitle").textContent = active
-    ? "Reset your password"
-    : "Welcome back";
+  $("googleSignIn")?.classList.toggle("hidden", active);
+  $("switchText")?.classList.toggle("hidden", active);
+  $("switchAuth")?.classList.toggle("hidden", active);
+
+  if ($("authTitle")) {
+    $("authTitle").textContent = active
+      ? "Reset your password"
+      : "Welcome back";
+  }
 
   if (!active) updateAuthInterface();
 }
 
-$("switchAuth").addEventListener("click", () => {
+$("switchAuth")?.addEventListener("click", () => {
   signup = !signup;
   updateAuthInterface();
   message("authMessage", "");
 });
 
-/* =====================================================
-   VERIFY ACCOUNT AND ADMIN ROLE
-   ===================================================== */
+/* 5. VERIFY CUSTOMER PROFILE */
 
-async function verifyAccount(authUser) {
+async function verifyProfile(authUser) {
   const { data, error } = await sb
     .from("profiles")
-    .select("id, full_name, role, account_status")
+    .select("id, full_name, account_status")
     .eq("id", authUser.id)
-    .single();
+    .maybeSingle();
 
-  if (error || !data) {
+  if (error) {
     throw new Error(
-      "Your account profile is unavailable. Please contact support."
+      "Unable to verify your profile. " + error.message
+    );
+  }
+
+  if (!data) {
+    throw new Error(
+      "Your account profile has not been created. Contact support."
     );
   }
 
   if (data.account_status !== "active") {
     throw new Error(
-      "Your account is suspended or inactive. Please contact support."
+      "Your account is inactive or suspended. Contact support."
     );
   }
 
   return data;
 }
+
+/* 6. VERIFY ADMINISTRATOR IDENTITY */
+
+async function verifyAdministrator(authUser) {
+  /*
+    Administrator identity is checked against the protected
+    novavest_admins table, not a client-editable profile role.
+
+    RLS must permit an administrator to read their own row.
+  */
+
+  const { data, error } = await sb
+    .from("novavest_admins")
+    .select("user_id")
+    .eq("user_id", authUser.id)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Administrator check:", error);
+
+    throw new Error(
+      "Administrator verification failed. Check your administrator permissions."
+    );
+  }
+
+  return Boolean(data);
+}
+
+/* 7. OPEN ACCOUNT */
 
 async function openAccount(authUser) {
   if (!authUser?.id || recoveryMode) return;
@@ -302,7 +375,7 @@ async function openAccount(authUser) {
 
   if (
     accountReady() &&
-    user.id === authUser.id
+    user?.id === authUser.id
   ) {
     return;
   }
@@ -314,7 +387,17 @@ async function openAccount(authUser) {
 
   const operation = (async () => {
     try {
-      const account = await verifyAccount(authUser);
+      const account = await verifyProfile(authUser);
+
+      if (
+        version !== authVersion ||
+        user?.id !== authUser.id ||
+        recoveryMode
+      ) {
+        return;
+      }
+
+      const admin = await verifyAdministrator(authUser);
 
       if (
         version !== authVersion ||
@@ -325,22 +408,20 @@ async function openAccount(authUser) {
       }
 
       profile = account;
-      isAdmin = account.role === "admin";
+      isAdmin = admin;
 
       showDashboard();
 
-      const loaded = await loadAccountData();
+      await loadAccountData();
 
       if (version !== authVersion) return;
 
-      if (loaded) {
-        message(
-          "appMessage",
-          isAdmin
-            ? "Welcome to NovaVest. Administrator access verified."
-            : "Welcome to your NovaVest account."
-        );
-      }
+      message(
+        "appMessage",
+        isAdmin
+          ? "Administrator access verified."
+          : "Welcome to your NovaVest account."
+      );
 
     } catch (error) {
       if (version !== authVersion) return;
@@ -354,16 +435,9 @@ async function openAccount(authUser) {
         true
       );
 
-      const result = await sb.auth.signOut({
+      await sb.auth.signOut({
         scope: "local"
       });
-
-      if (result.error) {
-        console.error(
-          "Session cleanup failed:",
-          result.error
-        );
-      }
     }
   })();
 
@@ -380,11 +454,9 @@ async function openAccount(authUser) {
   }
 }
 
-/* =====================================================
-   REGISTRATION AND LOGIN
-   ===================================================== */
+/* 8. REGISTRATION AND LOGIN */
 
-$("authForm").addEventListener(
+$("authForm")?.addEventListener(
   "submit",
   async event => {
     event.preventDefault();
@@ -415,10 +487,10 @@ $("authForm").addEventListener(
       );
     }
 
-    if (signup && !fullName) {
+    if (signup && (!fullName || !phone)) {
       return message(
         "authMessage",
-        "Please enter your full name.",
+        "Enter your full name and phone number.",
         true
       );
     }
@@ -446,9 +518,7 @@ $("authForm").addEventListener(
         if (error) throw error;
 
         if (!data.user) {
-          throw new Error(
-            "Registration could not be processed."
-          );
+          throw new Error("Account creation failed.");
         }
 
         clearPasswords();
@@ -456,7 +526,7 @@ $("authForm").addEventListener(
         if (!data.session) {
           message(
             "authMessage",
-            "Registration request received. Check your email for confirmation if required, then sign in."
+            "Registration received. Check your email to confirm your account before signing in."
           );
           return;
         }
@@ -473,12 +543,11 @@ $("authForm").addEventListener(
         if (error) throw error;
 
         if (!data.session?.user) {
-          throw new Error(
-            "Unable to establish a login session."
-          );
+          throw new Error("Unable to establish your login session.");
         }
 
         clearPasswords();
+
         await openAccount(data.session.user);
       }
 
@@ -495,11 +564,9 @@ $("authForm").addEventListener(
   }
 );
 
-/* =====================================================
-   GOOGLE LOGIN
-   ===================================================== */
+/* 9. GOOGLE SIGN-IN */
 
-$("googleSignIn").addEventListener(
+$("googleSignIn")?.addEventListener(
   "click",
   async () => {
     if (!sb) {
@@ -515,13 +582,12 @@ $("googleSignIn").addEventListener(
     busy(button, true, "Connecting to Google...");
 
     try {
-      const { error } =
-        await sb.auth.signInWithOAuth({
-          provider: "google",
-          options: {
-            redirectTo: SITE_URL
-          }
-        });
+      const { error } = await sb.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: SITE_URL
+        }
+      });
 
       if (error) throw error;
 
@@ -537,21 +603,16 @@ $("googleSignIn").addEventListener(
   }
 );
 
-/* =====================================================
-   PASSWORD RECOVERY
-   ===================================================== */
+/* 10. PASSWORD RECOVERY */
 
-$("forgotPassword").addEventListener(
+$("forgotPassword")?.addEventListener(
   "click",
   async event => {
     event.preventDefault();
 
     const email = $("email").value.trim();
 
-    if (
-      !email ||
-      !$("email").checkValidity()
-    ) {
+    if (!email || !$("email").checkValidity()) {
       return message(
         "authMessage",
         "Enter your email address first.",
@@ -569,28 +630,26 @@ $("forgotPassword").addEventListener(
 
       message(
         "authMessage",
-        "If your email is registered, check your inbox for the password reset link."
+        "If this email is registered, a password reset link will be sent."
       );
 
     } catch (error) {
       message(
         "authMessage",
-        error.message || "Unable to request reset.",
+        error.message || "Unable to request password reset.",
         true
       );
     }
   }
 );
 
-$("resetPasswordForm").addEventListener(
+$("resetPasswordForm")?.addEventListener(
   "submit",
   async event => {
     event.preventDefault();
 
     const password = $("newPassword").value;
-    const confirmation =
-      $("confirmNewPassword").value;
-
+    const confirmation = $("confirmNewPassword").value;
     const button = $("saveNewPassword");
 
     if (
@@ -615,10 +674,9 @@ $("resetPasswordForm").addEventListener(
     busy(button, true, "Updating password...");
 
     try {
-      const { error } =
-        await sb.auth.updateUser({
-          password
-        });
+      const { error } = await sb.auth.updateUser({
+        password
+      });
 
       if (error) throw error;
 
@@ -633,7 +691,7 @@ $("resetPasswordForm").addEventListener(
 
       message(
         "authMessage",
-        "Password updated successfully. Sign in with your new password."
+        "Password updated. You can now sign in."
       );
 
     } catch (error) {
@@ -649,11 +707,9 @@ $("resetPasswordForm").addEventListener(
   }
 );
 
-/* =====================================================
-   SIGN OUT
-   ===================================================== */
+/* 11. SIGN OUT */
 
-$("signOut").addEventListener(
+$("signOut")?.addEventListener(
   "click",
   async () => {
     if (!sb) return;
@@ -682,9 +738,7 @@ $("signOut").addEventListener(
   }
 );
 
-/* =====================================================
-   NAVIGATION
-   ===================================================== */
+/* 12. NAVIGATION */
 
 function go(page) {
   if (!accountReady()) return;
@@ -715,11 +769,19 @@ function go(page) {
     }
   );
 
-  $("crumb").textContent =
-    page.charAt(0).toUpperCase() + page.slice(1);
+  if ($("crumb")) {
+    $("crumb").textContent =
+      page === "admin"
+        ? "Administration"
+        : page.charAt(0).toUpperCase() + page.slice(1);
+  }
 
   if (page === "withdraw") {
     fillWithdrawalWallets();
+  }
+
+  if (page === "admin") {
+    loadAdminData();
   }
 }
 
@@ -731,9 +793,7 @@ document.querySelectorAll(
   });
 });
 
-/* =====================================================
-   ACCOUNT DATA
-   ===================================================== */
+/* 13. CUSTOMER DATA */
 
 async function loadAccountData() {
   if (!accountReady()) return false;
@@ -744,8 +804,7 @@ async function loadAccountData() {
   const tables = [
     "deposits",
     "withdrawals",
-    "wallets",
-    "ledger_entries"
+    "wallets"
   ];
 
   try {
@@ -777,30 +836,24 @@ async function loadAccountData() {
       return false;
     }
 
-    [
-      records.deposits,
-      records.withdrawals,
-      records.wallets,
-      records.ledger
-    ] = results.map(result => result.data || []);
+    records.deposits = results[0].data || [];
+    records.withdrawals = results[1].data || [];
+    records.wallets = results[2].data || [];
 
-    render();
+    renderCustomer();
     return true;
 
   } catch (error) {
-    if (
-      version !== dataVersion ||
-      user?.id !== uid
-    ) {
+    if (version !== dataVersion || user?.id !== uid) {
       return false;
     }
 
     resetRecords();
-    render();
+    renderCustomer();
 
     message(
       "appMessage",
-      "Unable to load account records: " + error.message,
+      "Unable to load records: " + error.message,
       true
     );
 
@@ -808,54 +861,7 @@ async function loadAccountData() {
   }
 }
 
-/* =====================================================
-   ACCOUNT BALANCES
-   ===================================================== */
-
-/*
-   Display-only calculation.
-
-   IMPORTANT:
-   Confirm your ledger accounting model before using
-   these values for financial decisions.
-
-   If ledger_entries duplicates deposit credits,
-   this calculation will double-count funds.
-*/
-
-function sum(rows, asset) {
-  return rows
-    .filter(row => row.asset === asset)
-    .reduce(
-      (total, row) => total + Number(row.amount || 0),
-      0
-    );
-}
-
-function balance(asset) {
-  const deposits = sum(
-    records.deposits.filter(
-      row => row.status === "verified"
-    ),
-    asset
-  );
-
-  const ledger = sum(
-    records.ledger.filter(
-      row => row.status === "posted"
-    ),
-    asset
-  );
-
-  const withdrawals = sum(
-    records.withdrawals.filter(
-      row => row.status === "completed"
-    ),
-    asset
-  );
-
-  return deposits + ledger - withdrawals;
-}
+/* 14. TRANSACTION HISTORY */
 
 function allRows() {
   return [
@@ -874,62 +880,83 @@ function allRows() {
   );
 }
 
-/* =====================================================
-   DASHBOARD
-   ===================================================== */
+/* 15. CUSTOMER DASHBOARD */
 
-function render() {
-  $("balanceUSDT").textContent =
-    amountFmt(balance("USDT"), "USDT") + " USDT";
+function renderCustomer() {
+  /*
+    Do not manufacture account balances from unverified
+    customer-submitted deposit records.
 
-  $("balanceBTC").textContent =
-    amountFmt(balance("BTC"), "BTC") + " BTC";
+    A production balance should come from a trusted,
+    reconciled server-side ledger calculation.
+  */
 
-  $("depositsTotal").textContent =
-    records.deposits.filter(
-      row => row.status === "verified"
-    ).length;
+  if ($("balanceUSDT")) {
+    $("balanceUSDT").textContent = "Not reconciled";
+  }
 
-  $("withdrawalsTotal").textContent =
-    records.withdrawals.filter(
-      row => row.status === "completed"
-    ).length;
+  if ($("balanceBTC")) {
+    $("balanceBTC").textContent = "Not reconciled";
+  }
+
+  if ($("depositsTotal")) {
+    $("depositsTotal").textContent =
+      records.deposits.filter(
+        row => row.status === "verified"
+      ).length;
+  }
+
+  if ($("withdrawalsTotal")) {
+    $("withdrawalsTotal").textContent =
+      records.withdrawals.filter(
+        row => row.status === "completed"
+      ).length;
+  }
 
   const rows = allRows();
 
-  $("statementRows").innerHTML = rows.length
-    ? rows.map(row => `
-        <tr>
-          <td>${escapeHTML(
-            row.created_at
-              ? new Date(row.created_at).toLocaleDateString()
-              : ""
-          )}</td>
-          <td>${escapeHTML(row.type)}</td>
-          <td>${escapeHTML(row.asset)}</td>
-          <td>${escapeHTML(amountFmt(row.amount, row.asset))}</td>
-          <td>${escapeHTML(row.status)}</td>
-          <td>${escapeHTML(row.transaction_hash || row.id)}</td>
-        </tr>
-      `).join("")
-    : `
-        <tr>
-          <td colspan="6" class="empty">
-            No transactions recorded yet.
-          </td>
-        </tr>
-      `;
+  if ($("statementRows")) {
+    $("statementRows").innerHTML = rows.length
+      ? rows.map(row => `
+          <tr>
+            <td>${escapeHTML(dateFormat(row.created_at))}</td>
+            <td>${escapeHTML(row.type)}</td>
+            <td>${escapeHTML(row.asset)}</td>
+            <td>${escapeHTML(formatAmount(row.amount, row.asset))}</td>
+            <td>${escapeHTML(row.status)}</td>
+            <td>${escapeHTML(row.transaction_hash || row.id)}</td>
+          </tr>
+        `).join("")
+      : `
+          <tr>
+            <td colspan="6" class="empty">
+              No activity recorded yet.
+            </td>
+          </tr>
+        `;
+  }
 
-  $("recentRows").innerHTML = rows.length
-    ? rows.slice(0, 5).map(row => `
-        <div class="transaction-row">
-          <b>${escapeHTML(row.type)}</b>
-          ${escapeHTML(amountFmt(row.amount, row.asset))}
-          ${escapeHTML(row.asset)}
-          · ${escapeHTML(row.status)}
-        </div>
-      `).join("")
-    : "No transactions recorded yet.";
+  if ($("recentRows")) {
+    $("recentRows").innerHTML = rows.length
+      ? rows.slice(0, 5).map(row => `
+          <div class="transaction-row">
+            <b>${escapeHTML(row.type)}</b>
+            ${escapeHTML(formatAmount(row.amount, row.asset))}
+            ${escapeHTML(row.asset)}
+            · ${escapeHTML(row.status)}
+          </div>
+        `).join("")
+      : "No transactions recorded yet.";
+  }
+
+  renderWallets();
+  fillWithdrawalWallets();
+}
+
+/* 16. WALLET MANAGEMENT */
+
+function renderWallets() {
+  if (!$("walletRows")) return;
 
   $("walletRows").innerHTML = records.wallets.length
     ? records.wallets.map(wallet => `
@@ -948,15 +975,11 @@ function render() {
         </div>
       `).join("")
     : "No wallets saved.";
-
-  fillWithdrawalWallets();
 }
 
-/* =====================================================
-   WALLET MANAGEMENT
-   ===================================================== */
-
 function fillWithdrawalWallets() {
+  if (!$("withdrawAsset") || !$("withdrawWallet")) return;
+
   const asset = $("withdrawAsset").value;
   const select = $("withdrawWallet");
   const previous = select.value;
@@ -985,12 +1008,12 @@ function fillWithdrawalWallets() {
   }
 }
 
-$("withdrawAsset").addEventListener(
+$("withdrawAsset")?.addEventListener(
   "change",
   fillWithdrawalWallets
 );
 
-$("walletRows").addEventListener(
+$("walletRows")?.addEventListener(
   "click",
   async event => {
     const button = event.target.closest(
@@ -999,7 +1022,7 @@ $("walletRows").addEventListener(
 
     if (!button || !accountReady()) return;
 
-    if (!confirm("Remove this wallet address?")) return;
+    if (!confirm("Remove this saved wallet?")) return;
 
     const uid = user.id;
 
@@ -1026,7 +1049,7 @@ $("walletRows").addEventListener(
   }
 );
 
-$("walletForm").addEventListener(
+$("walletForm")?.addEventListener(
   "submit",
   async event => {
     event.preventDefault();
@@ -1075,7 +1098,7 @@ $("walletForm").addEventListener(
 
       message(
         "walletMessage",
-        "Wallet saved successfully. Verify the network before use."
+        "Wallet saved. Always verify the network before requesting a payout."
       );
 
       await loadAccountData();
@@ -1095,25 +1118,35 @@ $("walletForm").addEventListener(
   }
 );
 
-/* =====================================================
-   DEPOSIT ADDRESS
-   ===================================================== */
+/* 17. DEPOSIT NETWORK DISPLAY */
 
 function updateAddress() {
+  if (!$("depositNetwork")) return;
+
   $("depositNetwork").textContent =
     currentAsset === "USDT"
       ? "TRON (TRC20)"
       : "Bitcoin network";
 
   $("depositAddress").textContent = "Not configured";
-  $("copyAddress").disabled = true;
-  $("depositAsset").value = currentAsset;
+
+  if ($("copyAddress")) {
+    $("copyAddress").disabled = true;
+  }
+
+  if ($("depositAsset")) {
+    $("depositAsset").value = currentAsset;
+  }
 }
 
 document.querySelectorAll("[data-asset]").forEach(
   button => {
     button.addEventListener("click", () => {
-      currentAsset = button.dataset.asset;
+      const asset = button.dataset.asset;
+
+      if (!validAsset(asset)) return;
+
+      currentAsset = asset;
 
       document.querySelectorAll("[data-asset]").forEach(
         element => {
@@ -1129,35 +1162,27 @@ document.querySelectorAll("[data-asset]").forEach(
   }
 );
 
-$("depositAsset").addEventListener("change", () => {
-  currentAsset = $("depositAsset").value;
+$("depositAsset")?.addEventListener(
+  "change",
+  () => {
+    currentAsset = $("depositAsset").value;
 
-  document.querySelectorAll("[data-asset]").forEach(
-    element => {
-      element.classList.toggle(
-        "active",
-        element.dataset.asset === currentAsset
-      );
-    }
-  );
+    document.querySelectorAll("[data-asset]").forEach(
+      element => {
+        element.classList.toggle(
+          "active",
+          element.dataset.asset === currentAsset
+        );
+      }
+    );
 
-  updateAddress();
-});
+    updateAddress();
+  }
+);
 
-/* =====================================================
-   PENDING FINANCIAL REQUESTS
-   ===================================================== */
+/* 18. SUBMIT PENDING CUSTOMER REQUEST */
 
-/*
-   These submissions create pending records only.
-
-   They do not verify deposits, transfer cryptocurrency,
-   reserve balances or approve withdrawals.
-
-   Financial authorization must be enforced by the backend.
-*/
-
-async function insertDraft(
+async function insertPendingRequest(
   table,
   payload,
   messageId,
@@ -1193,7 +1218,7 @@ async function insertDraft(
 
     message(
       messageId,
-      "Request submitted for review. This does not confirm a transfer or credit."
+      "Your request has been submitted for review. Submission is not confirmation of a transfer or credit."
     );
 
     await loadAccountData();
@@ -1212,11 +1237,9 @@ async function insertDraft(
   }
 }
 
-/* =====================================================
-   DEPOSITS
-   ===================================================== */
+/* 19. DEPOSIT SUBMISSION */
 
-$("depositForm").addEventListener(
+$("depositForm")?.addEventListener(
   "submit",
   async event => {
     event.preventDefault();
@@ -1224,27 +1247,27 @@ $("depositForm").addEventListener(
     const rawAmount = $("depositAmount").value.trim();
     const amount = Number(rawAmount);
     const asset = $("depositAsset").value;
-    const tx = $("depositTx").value.trim();
+    const transactionHash = $("depositTx").value.trim();
 
     if (
       !rawAmount ||
       !validAmount(amount) ||
       !validAsset(asset) ||
-      !tx
+      !transactionHash
     ) {
       return message(
         "depositMessage",
-        "Enter a valid amount, asset and transaction hash.",
+        "Enter a valid amount, asset and transaction reference.",
         true
       );
     }
 
-    await insertDraft(
+    await insertPendingRequest(
       "deposits",
       {
         asset,
         amount,
-        transaction_hash: tx,
+        transaction_hash: transactionHash,
         sender_wallet: $("senderWallet").value.trim()
       },
       "depositMessage",
@@ -1253,11 +1276,9 @@ $("depositForm").addEventListener(
   }
 );
 
-/* =====================================================
-   WITHDRAWALS
-   ===================================================== */
+/* 20. WITHDRAWAL SUBMISSION */
 
-$("withdrawForm").addEventListener(
+$("withdrawForm")?.addEventListener(
   "submit",
   async event => {
     event.preventDefault();
@@ -1281,23 +1302,18 @@ $("withdrawForm").addEventListener(
     ) {
       return message(
         "withdrawMessage",
-        "Enter a valid amount and select a matching wallet.",
+        "Enter a valid amount and select a matching saved wallet.",
         true
       );
     }
 
-    // UX check only. The backend must verify balances
-    // and reserve funds atomically.
+    /*
+      The database must independently check available funds
+      and reserve them atomically. This browser check is
+      not a financial authorization.
+    */
 
-    if (amount > balance(asset)) {
-      return message(
-        "withdrawMessage",
-        "Amount exceeds the displayed account balance.",
-        true
-      );
-    }
-
-    await insertDraft(
+    await insertPendingRequest(
       "withdrawals",
       {
         asset,
@@ -1310,80 +1326,486 @@ $("withdrawForm").addEventListener(
   }
 );
 
-/* =====================================================
-   CSV STATEMENT EXPORT
-   ===================================================== */
+/* 21. CSV EXPORT */
 
-$("exportCsv").addEventListener("click", () => {
-  if (!accountReady()) return;
+$("exportCsv")?.addEventListener(
+  "click",
+  () => {
+    if (!accountReady()) return;
 
-  const rows = allRows();
+    const rows = allRows();
 
-  if (!rows.length) {
-    return message(
+    if (!rows.length) {
+      return message(
+        "appMessage",
+        "No transactions available to export.",
+        true
+      );
+    }
+
+    const fields = [
+      "created_at",
+      "type",
+      "asset",
+      "amount",
+      "status",
+      "transaction_hash"
+    ];
+
+    function csvValue(value) {
+      const text = String(value ?? "");
+
+      const safe = /^[=+@\-\t\r\n]/.test(text)
+        ? "'" + text
+        : text;
+
+      return '"' + safe.replace(/"/g, '""') + '"';
+    }
+
+    const csv = [
+      fields.join(","),
+      ...rows.map(row =>
+        fields.map(field => csvValue(row[field])).join(",")
+      )
+    ].join("\r\n");
+
+    const blob = new Blob(
+      [csv],
+      { type: "text/csv;charset=utf-8" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "novavest-statement.csv";
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+);
+
+/* =========================================================
+   22. ADMINISTRATOR WORKSPACE
+   ========================================================= */
+
+function createAdminWorkspace() {
+  if ($("page-admin")) return;
+
+  const nav = document.querySelector(".sidebar nav");
+  const main = document.querySelector(".main");
+
+  if (!nav || !main) return;
+
+  const adminButton = document.createElement("button");
+
+  adminButton.type = "button";
+  adminButton.id = "adminNav";
+  adminButton.className = "nav-link hidden";
+  adminButton.dataset.page = "admin";
+  adminButton.textContent = "⚙ Administration";
+
+  nav.appendChild(adminButton);
+
+  adminButton.addEventListener("click", () => {
+    go("admin");
+  });
+
+  const section = document.createElement("section");
+
+  section.className = "page";
+  section.id = "page-admin";
+
+  section.innerHTML = `
+    <div class="page-heading">
+      <div class="eyebrow">NOVAVEST MANAGEMENT</div>
+      <h1>Administrator workspace</h1>
+      <p class="muted">
+        Secure management of customer accounts and transaction requests.
+      </p>
+    </div>
+
+    <div class="notice">
+      <b>Administrator access</b>
+      <span>
+        All financial approvals and account-management changes
+        must be authorised and recorded by the server.
+      </span>
+    </div>
+
+    <div class="stats">
+      <article class="stat-card">
+        <div class="stat-head">Customer accounts</div>
+        <strong id="adminUserCount">—</strong>
+        <small>Registered accounts</small>
+      </article>
+
+      <article class="stat-card">
+        <div class="stat-head">Pending deposits</div>
+        <strong id="adminDepositCount">—</strong>
+        <small>Awaiting review</small>
+      </article>
+
+      <article class="stat-card">
+        <div class="stat-head">Pending withdrawals</div>
+        <strong id="adminWithdrawalCount">—</strong>
+        <small>Awaiting review</small>
+      </article>
+    </div>
+
+    <article class="panel">
+      <div class="panel-title">
+        <h2>Customer accounts</h2>
+        <button class="secondary" id="adminRefresh" type="button">
+          Refresh
+        </button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Customer ID</th>
+              <th>Name</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="adminUsersRows">
+            <tr><td colspan="4">Loading accounts...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="panel">
+      <h2>Deposit review queue</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Customer</th>
+              <th>Asset</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Reference</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="adminDepositsRows">
+            <tr><td colspan="7">Loading deposits...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="panel">
+      <h2>Withdrawal review queue</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Customer</th>
+              <th>Asset</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="adminWithdrawalsRows">
+            <tr><td colspan="6">Loading withdrawals...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+  `;
+
+  main.appendChild(section);
+
+  $("adminRefresh")?.addEventListener(
+    "click",
+    loadAdminData
+  );
+
+  section.addEventListener(
+    "click",
+    handleAdminAction
+  );
+}
+
+/* 23. LOAD ADMIN DATA */
+
+async function loadAdminData() {
+  if (!accountReady() || !isAdmin) return;
+
+  const button = $("adminRefresh");
+
+  busy(button, true, "Refreshing...");
+
+  try {
+    /*
+      These queries require administrator SELECT policies
+      on profiles, deposits and withdrawals.
+    */
+
+    const [usersResult, depositsResult, withdrawalsResult] =
+      await Promise.all([
+        sb
+          .from("profiles")
+          .select("id, full_name, account_status, created_at")
+          .order("created_at", { ascending: false })
+          .limit(200),
+
+        sb
+          .from("deposits")
+          .select("id, user_id, asset, amount, status, transaction_hash, created_at")
+          .order("created_at", { ascending: false })
+          .limit(200),
+
+        sb
+          .from("withdrawals")
+          .select("id, user_id, asset, amount, status, wallet_id, created_at")
+          .order("created_at", { ascending: false })
+          .limit(200)
+      ]);
+
+    if (usersResult.error) throw usersResult.error;
+    if (depositsResult.error) throw depositsResult.error;
+    if (withdrawalsResult.error) throw withdrawalsResult.error;
+
+    if (!accountReady() || !isAdmin) return;
+
+    adminRecords.users = usersResult.data || [];
+    adminRecords.deposits = depositsResult.data || [];
+    adminRecords.withdrawals = withdrawalsResult.data || [];
+
+    renderAdmin();
+
+  } catch (error) {
+    console.error("Admin dashboard:", error);
+
+    message(
       "appMessage",
-      "No transactions available to export.",
+      "Administrator data could not be loaded. Check the administrator RLS policies: " + error.message,
+      true
+    );
+
+  } finally {
+    busy(button, false);
+  }
+}
+
+/* 24. RENDER ADMIN DATA */
+
+function renderAdmin() {
+  const users = adminRecords.users;
+  const deposits = adminRecords.deposits;
+  const withdrawals = adminRecords.withdrawals;
+
+  $("adminUserCount").textContent = users.length;
+
+  $("adminDepositCount").textContent =
+    deposits.filter(row => row.status === "pending").length;
+
+  $("adminWithdrawalCount").textContent =
+    withdrawals.filter(row => row.status === "pending").length;
+
+  $("adminUsersRows").innerHTML = users.length
+    ? users.map(account => `
+        <tr>
+          <td>${escapeHTML(account.id)}</td>
+          <td>${escapeHTML(account.full_name || "Customer")}</td>
+          <td>${escapeHTML(account.account_status || "unknown")}</td>
+          <td>
+            ${
+              account.account_status === "active"
+                ? `<button class="text-btn" data-admin-action="suspend" data-user-id="${escapeHTML(account.id)}">Suspend</button>`
+                : `<button class="text-btn" data-admin-action="reactivate" data-user-id="${escapeHTML(account.id)}">Reactivate</button>`
+            }
+          </td>
+        </tr>
+      `).join("")
+    : `<tr><td colspan="4">No customer accounts found.</td></tr>`;
+
+  $("adminDepositsRows").innerHTML = deposits.length
+    ? deposits.map(row => `
+        <tr>
+          <td>${escapeHTML(dateFormat(row.created_at))}</td>
+          <td>${escapeHTML(row.user_id)}</td>
+          <td>${escapeHTML(row.asset)}</td>
+          <td>${escapeHTML(formatAmount(row.amount, row.asset))}</td>
+          <td>${escapeHTML(row.status)}</td>
+          <td>${escapeHTML(row.transaction_hash || "—")}</td>
+          <td>
+            ${
+              row.status === "pending"
+                ? `
+                  <button class="text-btn" data-admin-action="verify-deposit" data-record-id="${escapeHTML(row.id)}">Review</button>
+                `
+                : "—"
+            }
+          </td>
+        </tr>
+      `).join("")
+    : `<tr><td colspan="7">No deposit records.</td></tr>`;
+
+  $("adminWithdrawalsRows").innerHTML = withdrawals.length
+    ? withdrawals.map(row => `
+        <tr>
+          <td>${escapeHTML(dateFormat(row.created_at))}</td>
+          <td>${escapeHTML(row.user_id)}</td>
+          <td>${escapeHTML(row.asset)}</td>
+          <td>${escapeHTML(formatAmount(row.amount, row.asset))}</td>
+          <td>${escapeHTML(row.status)}</td>
+          <td>
+            ${
+              row.status === "pending"
+                ? `
+                  <button class="text-btn" data-admin-action="review-withdrawal" data-record-id="${escapeHTML(row.id)}">Review</button>
+                `
+                : "—"
+            }
+          </td>
+        </tr>
+      `).join("")
+    : `<tr><td colspan="6">No withdrawal requests.</td></tr>`;
+}
+
+/* 25. SECURE ADMIN ACTIONS */
+
+async function callAdminFunction(name, parameters) {
+  if (!accountReady() || !isAdmin) {
+    throw new Error("Administrator access required.");
+  }
+
+  /*
+    The corresponding PostgreSQL functions must verify
+    the authenticated administrator again on the server.
+  */
+
+  const { data, error } = await sb.rpc(name, parameters);
+
+  if (error) throw error;
+
+  return data;
+}
+
+async function handleAdminAction(event) {
+  const button = event.target.closest("[data-admin-action]");
+
+  if (!button || !accountReady() || !isAdmin) return;
+
+  const action = button.dataset.adminAction;
+  const userId = button.dataset.userId;
+  const recordId = button.dataset.recordId;
+
+  try {
+    if (action === "suspend" || action === "reactivate") {
+      const status = action === "suspend" ? "suspended" : "active";
+
+      if (!confirm(
+        `Are you sure you want to set this account to ${status}?`
+      )) return;
+
+      await callAdminFunction(
+        "novavest_admin_set_account_status",
+        {
+          p_user_id: userId,
+          p_status: status
+        }
+      );
+
+      message("appMessage", `Account status changed to ${status}.`);
+    }
+
+    if (action === "verify-deposit") {
+      const decision = prompt(
+        "Enter VERIFIED to approve after independent transaction verification, or REJECT to reject:"
+      );
+
+      if (!decision) return;
+
+      const normalized = decision.trim().toUpperCase();
+
+      if (!["VERIFIED", "REJECT"].includes(normalized)) {
+        throw new Error("Enter VERIFIED or REJECT.");
+      }
+
+      const note = prompt("Enter your review note:") || "";
+
+      await callAdminFunction(
+        "novavest_admin_review_deposit",
+        {
+          p_deposit_id: recordId,
+          p_decision: normalized,
+          p_note: note
+        }
+      );
+
+      message("appMessage", "Deposit review submitted.");
+    }
+
+    if (action === "review-withdrawal") {
+      const decision = prompt(
+        "Enter APPROVE or REJECT:"
+      );
+
+      if (!decision) return;
+
+      const normalized = decision.trim().toUpperCase();
+
+      if (!["APPROVE", "REJECT"].includes(normalized)) {
+        throw new Error("Enter APPROVE or REJECT.");
+      }
+
+      const note = prompt("Enter your review note:") || "";
+
+      await callAdminFunction(
+        "novavest_admin_review_withdrawal",
+        {
+          p_withdrawal_id: recordId,
+          p_decision: normalized,
+          p_note: note
+        }
+      );
+
+      message("appMessage", "Withdrawal review submitted.");
+    }
+
+    await loadAdminData();
+
+    if (user?.id) {
+      await loadAccountData();
+    }
+
+  } catch (error) {
+    console.error("Admin action:", error);
+
+    message(
+      "appMessage",
+      error.message || "Administrator action failed.",
       true
     );
   }
+}
 
-  const fields = [
-    "created_at",
-    "type",
-    "asset",
-    "amount",
-    "status",
-    "transaction_hash"
-  ];
-
-  function csvValue(value) {
-    const text = String(value ?? "");
-
-    const safe = /^[=+@\-\t\r\n]/.test(text)
-      ? "'" + text
-      : text;
-
-    return '"' + safe.replace(/"/g, '""') + '"';
-  }
-
-  const csv = [
-    fields.join(","),
-    ...rows.map(row =>
-      fields.map(field => csvValue(row[field])).join(",")
-    )
-  ].join("\r\n");
-
-  const blob = new Blob(
-    [csv],
-    { type: "text/csv;charset=utf-8" }
-  );
-
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-
-  link.href = url;
-  link.download = "novavest-statement.csv";
-
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
-
-/* =====================================================
-   AUTHENTICATION SESSION EVENTS
-   ===================================================== */
+/* 26. AUTHENTICATION SESSION EVENTS */
 
 function initializeAuthentication() {
   updateAddress();
   updateAuthInterface();
+  createAdminWorkspace();
   showAuth();
 
   if (!sb) {
     message(
       "authMessage",
-      "Unable to connect to Supabase. Check your internet connection.",
+      "Unable to connect to Supabase. Check your configuration.",
       true
     );
     return;
@@ -1425,8 +1847,6 @@ function initializeAuthentication() {
   });
 }
 
-/* =====================================================
-   START NOVAVEST
-   ===================================================== */
+/* 27. START APPLICATION */
 
 initializeAuthentication();
