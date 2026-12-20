@@ -695,6 +695,24 @@ $("depositAsset")?.addEventListener("change", () => {
   updateAddress();
 });
 
+/* COPY DEPOSIT ADDRESS */
+
+$("copyAddress")?.addEventListener("click", async () => {
+  const address = DEPOSIT_ADDRESSES[currentAsset];
+
+  if (!address) {
+    return message("depositMessage", "Deposit address unavailable.", true);
+  }
+
+  try {
+    await navigator.clipboard.writeText(address);
+
+    message("depositMessage", "Deposit address copied successfully.");
+  } catch (error) {
+    message("depositMessage", "Unable to copy address. Please copy it manually.", true);
+  }
+});
+
 /* INSERT CUSTOMER REQUEST
  * Status is intentionally omitted: database default must create pending.
  */
