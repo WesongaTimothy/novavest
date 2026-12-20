@@ -266,10 +266,14 @@ async function openAccount(authUser) {
 }
 /* SIGNUP + LOGIN — NO EMAIL CONFIRMATION */
 
+/* SIGNUP + LOGIN — EMAIL VERIFICATION REQUIRED */
+
 $("authForm")?.addEventListener("submit", async event => {
   event.preventDefault();
 
-  if (!sb) return message("authMessage", "Authentication service unavailable.", true);
+  if (!sb) {
+    return message("authMessage", "Authentication service unavailable.", true);
+  }
 
   const email = $("email")?.value.trim() || "";
   const password = $("password")?.value || "";
@@ -277,45 +281,71 @@ $("authForm")?.addEventListener("submit", async event => {
   const phone = $("phone")?.value.trim() || "";
   const button = $("authSubmit");
 
-  if (!$("email")?.checkValidity() || password.length < 8) {
+  if (!email || !password || password.length < 8) {
     return message("authMessage",
       "Enter a valid email and password of at least eight characters.", true);
   }
+
   if (signup && (!fullName || !phone)) {
-    return message("authMessage", "Enter your full name and phone number.", true);
+    return message("authMessage",
+      "Enter your full name and phone number.", true);
   }
 
   busy(button, true, signup ? "Creating account..." : "Signing in...");
+
   try {
     if (signup) {
       const { data, error } = await sb.auth.signUp({
         email,
         password,
-        options: { data: { full_name: fullName, phone } }
+        options: {
+          data: {
+            full_name: fullName,
+            phone
+          },
+          emailRedirectTo: SITE_URL
+        }
       });
+
       if (error) throw error;
       if (!data.user) throw new Error("Account creation failed.");
+
       clearPasswords();
 
       if (!data.session) {
-        throw new Error(
-          "Supabase returned no login session. Turn OFF Authentication → Sign In / Providers → Email → Confirm email, save, then try again."
+        message(
+          "authMessage",
+          "Your NovaVest account has been created. Please check your email and click the verification link before signing in."
         );
+        return;
       }
+
       await openAccount(data.session.user);
+
     } else {
-      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      const { data, error } = await sb.auth.signInWithPassword({
+        email,
+        password
+      });
+
       if (error) throw error;
-      if (!data.session?.user) throw new Error("Unable to establish your login session.");
+
+      if (!data.session?.user) {
+        throw new Error("Unable to establish your login session.");
+      }
+
       clearPasswords();
       await openAccount(data.session.user);
     }
+
   } catch (error) {
-    message("authMessage", friendlyError(error, "Authentication failed."), true);
+    message("authMessage",
+      friendlyError(error, "Authentication failed."), true);
   } finally {
     busy(button, false);
   }
 });
+
 
 /* GOOGLE SIGN-IN */
 
