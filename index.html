@@ -14,49 +14,46 @@
     <div class="eyebrow">DIGITAL ASSET ACCOUNT</div><h1 id="authTitle">Welcome back</h1><p class="muted">Access your account, deposits and transaction history.</p>
     <form id="authForm">
 
-  <!-- Email Address -->
-  <div class="form-group">
-    <label for="email">Email Address</label>
-    <input 
-      id="email"
-      type="email"
-      name="email"
-      required
-      autocomplete="email"
-      placeholder="you@example.com"
-    >
+  
+<form id="authForm">
+
+  <div id="signupFields" class="hidden">
+    <label>Full Name
+      <input id="fullName" type="text"
+        placeholder="Enter your full name">
+    </label>
+
+    <label>Phone Number
+      <input id="phone" type="tel"
+        placeholder="+254712345678">
+    </label>
   </div>
 
-  <!-- Password -->
-  <div class="form-group">
-    <label for="password">Password</label>
-    <input
-      id="password"
-      type="password"
-      name="password"
-      minlength="8"
-      required
-      autocomplete="current-password"
-      placeholder="At least 8 characters"
-    >
-  </div>
+  <label>Email Address
+    <input id="email" type="email" required
+      placeholder="you@example.com">
+  </label>
 
-  <!-- Forgot Password -->
+  <label>Password
+    <input id="password" type="password"
+      minlength="8" required
+      placeholder="At least 8 characters">
+  </label>
+
   <div class="forgot-password">
     <a href="#" id="forgotPassword">Forgot password?</a>
   </div>
 
-  <!-- Sign In Button -->
-  <button type="submit" class="primary full" id="authSubmit">
-    Sign In
+  <button class="primary full" id="authSubmit" type="submit">
+    Sign in
   </button>
 
 </form>
     <p class="switch-auth"><span id="switchText">New to NovaVest?</span> <button id="switchAuth" class="text-btn">Create account</button></p>
     <p id="authMessage" class="message"></p>
-    <div class="demo-note">Prototype mode is active until you add your Supabase project credentials in <code>app.js</code>.</div>
+    <div class="demo-note">Enter your credentials in <code>app.js</code>.</div>
   </div>
-  <p class="legal-small">Digital asset services involve risk. This prototype does not accept or hold funds.</p>
+  <p class="legal-small">Digital asset services involve risk.</p>
 </div>
 <div id="app" class="app hidden">
   <aside class="sidebar">
