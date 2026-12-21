@@ -568,20 +568,76 @@ function renderWallets() {
     : "No wallets saved.";
 }
 
-function fillWithdrawalWallets() {
-  if (!$("withdrawAsset") || !$("withdrawWallet")) return;
-  const asset = $("withdrawAsset").value;
-  const select = $("withdrawWallet");
-  const previous = select.value;
 
-  select.replaceChildren(new Option("Select a saved wallet", ""));
-  records.wallets.filter(wallet => wallet.asset === asset).forEach(wallet => {
-    select.add(new Option(`${wallet.label || wallet.address} (${wallet.asset})`, wallet.id));
-  });
-  if ([...select.options].some(option => option.value === previous)) {
-    select.value = previous;
+async function fillWithdrawalWallets() {
+  const select = $("withdrawWallet");
+  const assetSelect = $("withdrawAsset");
+
+  if (!select || !assetSelect || !accountReady()) return;
+
+  const asset = assetSelect.value;
+  const uid = user.id;
+
+  select.replaceChildren(
+    new Option("Loading saved wallets...", "")
+  );
+  select.disabled = true;
+
+  try {
+    const { data, error } = await sb
+      .from("wallets")
+      .select("id, asset, network, address, label")
+      .eq("user_id", uid)
+      .eq("asset", asset);
+
+    if (error) throw error;
+    if (user?.id !== uid || assetSelect.value !== asset) return;
+
+    records.wallets = [
+      ...records.wallets.filter(w => w.asset !== asset),
+      ...(data || [])
+    ];
+
+    select.replaceChildren();
+
+    if (!data || data.length === 0) {
+      select.add(new Option(
+        `No ${asset} wallet saved — visit Wallet settings`,
+        ""
+      ));
+      select.disabled = true;
+      return;
+    }
+
+    select.add(new Option("Select your destination wallet", ""));
+
+    data.forEach(wallet => {
+      const label = wallet.label || wallet.address;
+      select.add(new Option(
+        `${label} (${wallet.network || asset})`,
+        String(wallet.id)
+      ));
+    });
+
+    select.disabled = false;
+
+  } catch (error) {
+    console.error("Withdrawal wallet loading:", error);
+
+    select.replaceChildren(
+      new Option("Unable to load wallets. Please retry.", "")
+    );
+
+    select.disabled = true;
+
+    message(
+      "withdrawMessage",
+      "Unable to load saved wallets: " + error.message,
+      true
+    );
   }
 }
+
 
 $("withdrawAsset")?.addEventListener("change", fillWithdrawalWallets);
 
