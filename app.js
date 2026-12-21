@@ -799,21 +799,33 @@ async function insertPendingRequest(table, payload, messageId, form) {
 
 /* DEPOSIT: revised schema columns tx_hash and sender_address */
 
+/* DEPOSIT: include required network column */
+
 $("depositForm")?.addEventListener("submit", async event => {
   event.preventDefault();
+
   const rawAmount = $("depositAmount")?.value.trim() || "";
   const amount = Number(rawAmount);
   const asset = $("depositAsset")?.value || "";
   const txHash = $("depositTx")?.value.trim() || "";
   const senderAddress = $("senderWallet")?.value.trim() || "";
 
-  if (!rawAmount || !validAmount(amount) || !validAsset(asset) || !txHash) {
-    return message("depositMessage",
-      "Enter a valid amount, asset and transaction reference.", true);
+  if (
+    !rawAmount ||
+    !validAmount(amount) ||
+    !validAsset(asset) ||
+    !txHash
+  ) {
+    return message(
+      "depositMessage",
+      "Enter a valid amount, asset and transaction hash.",
+      true
+    );
   }
 
   await insertPendingRequest("deposits", {
     asset,
+    network: networkForAsset(asset),
     amount,
     tx_hash: txHash,
     sender_address: senderAddress || null
