@@ -1,4 +1,9 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
+console.log("NovaVest app.js loaded");
+
+console.log("Supabase SDK:", !!window.supabase);
+console.log("Authentication form:", !!document.getElementById("authForm"));
+
 /* =========================================================
    NOVAVEST — SECURE SUPABASE CLIENT APPLICATION
    Customer authentication, account access and shared helpers.
