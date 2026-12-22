@@ -203,17 +203,16 @@ async function verifyProfile(authUser) {
 }
 
 async function verifyAdministrator(authUser) {
-  // RLS should let an admin read their own membership row only.
-  const { data, error } = await sb.from("novavest_admins")
-    .select("user_id")
-    .eq("user_id", authUser.id)
-    .maybeSingle();
+  if (!authUser?.id) return false;
+
+  const { data, error } = await sb.rpc("is_novavest_admin");
 
   if (error) {
-    console.warn("Admin membership lookup failed:", error.message);
+    console.error("Administrator verification failed:", error);
     return false;
   }
-  return !!data;
+
+  return data === true;
 }
 
 async function openAccount(authUser) {
@@ -955,16 +954,16 @@ async function loadAdminData() {
 
   try {
     const [usersResult, depositsResult, withdrawalsResult] = await Promise.all([
-      sb.from("profiles")
-        .select("id, full_name, account_status, created_at")
-        .order("created_at", { ascending: false }).limit(200),
-      sb.from("deposits")
-        .select("id, user_id, asset, amount, status, tx_hash, created_at")
-        .order("created_at", { ascending: false }).limit(200),
-      sb.from("withdrawals")
-        .select("id, user_id, asset, amount, status, destination_address, created_at")
-        .order("created_at", { ascending: false }).limit(200)
-    ]);
+  sb.rpc("novavest_admin_customer_directory"),
+
+  sb.from("deposits")
+    .select("id, user_id, asset, amount, status, tx_hash, created_at")
+    .order("created_at", { ascending: false }).limit(200),
+
+  sb.from("withdrawals")
+    .select("id, user_id, asset, amount, status, destination_address, created_at")
+    .order("created_at", { ascending: false }).limit(200)
+]);
 
     if (usersResult.error) throw usersResult.error;
     if (depositsResult.error) throw depositsResult.error;
@@ -1001,14 +1000,29 @@ function renderAdmin() {
   if ($("adminUsersRows")) {
     $("adminUsersRows").innerHTML = users.length ? users.map(account => `
       <tr>
-        <td>${escapeHTML(account.id)}</td>
-        <td>${escapeHTML(account.full_name || "Customer")}</td>
-        <td>${escapeHTML(account.account_status || "unknown")}</td>
-        <td>${account.account_status === "active"
-          ? `<button class="text-btn" data-admin-action="suspend" data-user-id="${escapeHTML(account.id)}">Suspend</button>`
-          : `<button class="text-btn" data-admin-action="reactivate" data-user-id="${escapeHTML(account.id)}">Reactivate</button>`}</td>
-      </tr>
-    `).join("") : `<tr><td colspan="4">No customer accounts found.</td></tr>`;
+  <td>${escapeHTML(account.user_id)}</td>
+
+  <td>
+    <strong>${escapeHTML(account.full_name || "Customer")}</strong>
+    <br>
+    <small>${escapeHTML(account.email || "")}</small>
+    <br>
+    <small>${escapeHTML(account.phone || "")}</small>
+  </td>
+
+  <td>${escapeHTML(account.account_status || "unknown")}</td>
+
+  <td>
+    ${account.account_status === "active"
+      ? `<button class="text-btn"
+          data-admin-action="suspend"
+          data-user-id="${escapeHTML(account.user_id)}">Suspend</button>`
+      : `<button class="text-btn"
+          data-admin-action="reactivate"
+          data-user-id="${escapeHTML(account.user_id)}">Reactivate</button>`
+    }
+  </td>
+</tr>`;
   }
 
   if ($("adminDepositsRows")) {
