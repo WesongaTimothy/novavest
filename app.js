@@ -1199,42 +1199,119 @@ $("adminNav")?.remove();
   <button class="secondary" id="adminRefresh" type="button">Refresh</button>
 </div>
 
-<div class="form-group" style="margin: 15px 0;">
-  <input
-    type="search"
-    id="adminCustomerSearch"
-    placeholder="Search by username, name, email or customer ID..."
-    autocomplete="off"
+<article class="panel">
+  <div class="panel-title">
+    <h2>Customer accounts</h2>
+    <button class="secondary" id="adminRefresh" type="button">
+      Refresh
+    </button>
+  </div>
+
+  <div class="form-group" style="margin: 15px 0;">
+    <input
+      type="search"
+      id="adminCustomerSearch"
+      placeholder="Search by username, name, email or customer ID..."
+      autocomplete="off"
+    >
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Customer ID</th>
+          <th>Name</th>
+          <th>Username</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="adminUsersRows">
+        <tr>
+          <td colspan="5">Loading accounts...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div
+    id="adminCustomerDeposits"
+    class="table-wrap"
+    style="margin-top:20px;"
   >
-</div>
-      <div class="table-wrap"><table>
-        <thead>
-  <tr>
-    <th>Customer ID</th>
-    <th>Name</th>
-    <th>Username</th>
-    <th>Status</th>
-    <th>Action</th>
-  </tr>
-</thead>
-<div id="adminCustomerDeposits" class="table-wrap" style="margin-top:20px;">
-  <p class="muted">Select a customer's deposit history to view their deposits.</p>
-</div>
-        <tbody id="adminUsersRows"><tr><td colspan="4">Loading accounts...</td></tr></tbody>
-      </table></div>
-    </article>
-    <article class="panel"><h2>Deposit review queue</h2><div class="table-wrap"><table>
-      <thead><tr><th>Date</th><th>Customer</th><th>Asset</th><th>Amount</th><th>Status</th><th>Reference</th><th>Action</th></tr></thead>
-      <tbody id="adminDepositsRows"><tr><td colspan="7">Loading deposits...</td></tr></tbody>
-    </table></div></article>
-    <article class="panel"><h2>Withdrawal review queue</h2><div class="table-wrap"><table>
-      <thead><tr><th>Date</th><th>Customer</th><th>Asset</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
-      <tbody id="adminWithdrawalsRows"><tr><td colspan="6">Loading withdrawals...</td></tr></tbody>
-    </table></div></article>
+    <p class="muted">
+      Select a customer's deposit history to view their deposits.
+    </p>
+  </div>
+</article>
+
+<article class="panel">
+  <h2>Deposit review queue</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Customer</th>
+          <th>Asset</th>
+          <th>Amount</th>
+          <th>Status</th>
+          <th>Reference</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="adminDepositsRows">
+        <tr>
+          <td colspan="7">Loading deposits...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</article>
+
+<article class="panel">
+  <h2>Withdrawal review queue</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Customer</th>
+          <th>Asset</th>
+          <th>Amount</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="adminWithdrawalsRows">
+        <tr>
+          <td colspan="6">Loading withdrawals...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</article>
   `;
-  main.appendChild(section);
-  $("adminRefresh")?.addEventListener("click", loadAdminData);
-  section.addEventListener("click", handleAdminAction);
+  
+main.appendChild(section);
+
+$("adminRefresh")?.addEventListener("click", loadAdminData);
+
+$("adminCustomerSearch")?.addEventListener("input", renderAdmin);
+
+section.addEventListener("click", event => {
+  const depositButton = event.target.closest(
+    '[data-admin-action="view-customer-deposits"]'
+  );
+
+  if (depositButton) {
+    renderCustomerDeposits(depositButton.dataset.userId);
+    return;
+  }
+
+  handleAdminAction(event);
+});
 }
 
 /* ADMIN DATA — requires admin SELECT policies */
@@ -1467,6 +1544,58 @@ async function callAdminFunction(name, parameters) {
   return data;
 }
 
+function renderCustomerDeposits(customerId) {
+  const container = $("adminCustomerDeposits");
+  if (!container) return;
+
+  const account = adminRecords.users.find(
+    item => item.user_id === customerId
+  );
+
+  if (!account) {
+    container.innerHTML = "<p>Customer not found.</p>";
+    return;
+  }
+
+  const deposits = adminRecords.deposits.filter(
+    row => row.user_id === customerId
+  );
+
+  container.innerHTML = `
+    <h3>Deposit history</h3>
+    <p>
+      <strong>${escapeHTML(account.full_name || "Customer")}</strong><br>
+      Username: ${escapeHTML(account.username || "Not set")}<br>
+      Email: ${escapeHTML(account.email || "")}
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Asset</th>
+            <th>Amount</th>
+            <th>Status</th>
+            <th>Reference</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${deposits.length ? deposits.map(row => `
+            <tr>
+              <td>${escapeHTML(dateFormat(row.created_at))}</td>
+              <td>${escapeHTML(row.asset)}</td>
+              <td>${escapeHTML(formatAmount(row.amount, row.asset))}</td>
+              <td>${escapeHTML(row.status || "pending")}</td>
+              <td>${escapeHTML(row.tx_hash || "—")}</td>
+            </tr>
+          `).join("") : `
+            <tr><td colspan="5">No deposit records for this customer.</td></tr>
+          `}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
 async function handleAdminAction(event) {
   const button = event.target.closest("[data-admin-action]");
   if (!button || !accountReady() || !isAdmin) return;
