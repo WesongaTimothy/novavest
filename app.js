@@ -1194,9 +1194,32 @@ $("adminNav")?.remove();
       <article class="stat-card"><div class="stat-head">Pending withdrawals</div><strong id="adminWithdrawalCount">—</strong><small>Awaiting review</small></article>
     </div>
     <article class="panel">
-      <div class="panel-title"><h2>Customer accounts</h2><button class="secondary" id="adminRefresh" type="button">Refresh</button></div>
+      <div class="panel-title">
+  <h2>Customer accounts</h2>
+  <button class="secondary" id="adminRefresh" type="button">Refresh</button>
+</div>
+
+<div class="form-group" style="margin: 15px 0;">
+  <input
+    type="search"
+    id="adminCustomerSearch"
+    placeholder="Search by username, name, email or customer ID..."
+    autocomplete="off"
+  >
+</div>
       <div class="table-wrap"><table>
-        <thead><tr><th>Customer ID</th><th>Name</th><th>Status</th><th>Action</th></tr></thead>
+        <thead>
+  <tr>
+    <th>Customer ID</th>
+    <th>Name</th>
+    <th>Username</th>
+    <th>Status</th>
+    <th>Action</th>
+  </tr>
+</thead>
+<div id="adminCustomerDeposits" class="table-wrap" style="margin-top:20px;">
+  <p class="muted">Select a customer's deposit history to view their deposits.</p>
+</div>
         <tbody id="adminUsersRows"><tr><td colspan="4">Loading accounts...</td></tr></tbody>
       </table></div>
     </article>
@@ -1267,6 +1290,103 @@ function renderAdmin() {
   }
 
  if ($("adminUsersRows")) {
+  const search = ($("adminCustomerSearch")?.value || "")
+    .trim()
+    .toLowerCase();
+
+  const filteredUsers = users.filter(account => {
+    const searchable = [
+      account.username,
+      account.full_name,
+      account.email,
+      account.user_id,
+      account.phone
+    ].join(" ").toLowerCase();
+
+    return searchable.includes(search);
+  });
+
+  $("adminUsersRows").innerHTML = filteredUsers.length
+    ? filteredUsers.map(account => `
+      <tr>
+        <td>${escapeHTML(account.user_id)}</td>
+        <td>
+          <strong>${escapeHTML(account.full_name || "Customer")}</strong>
+          <br>
+          <small>${escapeHTML(account.email || "")}</small>
+          <br>
+          <small>${escapeHTML(account.phone || "")}</small>
+        </td>
+        <td><strong>${escapeHTML(account.username || "Not set")}</strong></td>
+        <td>${escapeHTML(account.account_status || "unknown")}</td>
+        <td>
+          <button class="text-btn"
+            data-admin-action="view-customer-deposits"
+            data-user-id="${escapeHTML(account.user_id)}">
+            View deposits
+          </button>
+
+          ${account.account_status === "active"
+            ? `<button class="text-btn"
+                data-admin-action="suspend"
+                data-user-id="${escapeHTML(account.user_id)}">Suspend</button>`
+            : `<button class="text-btn"
+                data-admin-action="reactivate"
+                data-user-id="${escapeHTML(account.user_id)}">Reactivate</button>`
+          }
+        </td>
+      </tr>
+    `).join("")
+    : `<tr><td colspan="5">No matching customer accounts found.</td></tr>`;
+}
+
+  const filteredUsers = users.filter(account => {
+    const searchable = [
+      account.username,
+      account.full_name,
+      account.email,
+      account.user_id,
+      account.phone
+    ].join(" ").toLowerCase();
+
+    return searchable.includes(search);
+  });
+
+  $("adminUsersRows").innerHTML = filteredUsers.length
+    ? filteredUsers.map(account => `
+      <tr>
+        <td>${escapeHTML(account.user_id)}</td>
+        <td>
+          <strong>${escapeHTML(account.full_name || "Customer")}</strong>
+          <br>
+          <small>${escapeHTML(account.email || "")}</small>
+          <br>
+          <small>${escapeHTML(account.phone || "")}</small>
+        </td>
+        <td>
+          <strong>${escapeHTML(account.username || "Not set")}</strong>
+        </td>
+        <td>${escapeHTML(account.account_status || "unknown")}</td>
+        <td>
+          <button class="text-btn"
+            data-admin-action="view-customer-deposits"
+            data-user-id="${escapeHTML(account.user_id)}">
+            View deposits
+          </button>
+
+          ${account.account_status === "active"
+            ? `<button class="text-btn"
+                data-admin-action="suspend"
+                data-user-id="${escapeHTML(account.user_id)}">Suspend</button>`
+            : `<button class="text-btn"
+                data-admin-action="reactivate"
+                data-user-id="${escapeHTML(account.user_id)}">Reactivate</button>`
+          }
+        </td>
+      </tr>
+    `).join("")
+    : `<tr><td colspan="5">No matching customer accounts found.</td></tr>`;
+}
   $("adminUsersRows").innerHTML = users.length
     ? users.map(account => `
       <tr>
