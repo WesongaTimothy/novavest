@@ -879,85 +879,122 @@
       </section>
 
 
-      <!-- =================================================
-           TRANSACTION HISTORY PAGE
-      ================================================== -->
+    
+<!-- =================================================
+     TRANSACTION HISTORY PAGE
+================================================== -->
 
-      <section
-        id="page-activity"
-        class="page"
+<section
+  id="page-activity"
+  class="page"
+>
+
+  <div class="page-heading">
+
+    <div class="eyebrow">FINANCIAL RECORDS</div>
+
+    <h1>Transaction history</h1>
+
+    <p class="muted">
+      Review your deposit and withdrawal records,
+      transaction references, and processing status.
+    </p>
+
+  </div>
+
+  <article class="panel">
+
+    <div class="panel-title">
+      <div>
+        <h2>Account statement</h2>
+        <p class="muted">
+          Select a date range to generate your account statement.
+        </p>
+      </div>
+    </div>
+
+    <!-- STATEMENT DATE RANGE -->
+    <div class="content-grid">
+
+      <label for="statementStartDate">
+        Start Date
+        <input
+          id="statementStartDate"
+          type="date"
+          required
+        >
+      </label>
+
+      <label for="statementEndDate">
+        End Date
+        <input
+          id="statementEndDate"
+          type="date"
+          required
+        >
+      </label>
+
+    </div>
+
+    <!-- EXPORT BUTTONS -->
+    <div class="panel-title">
+
+      <button
+        id="exportCsv"
+        type="button"
+        class="secondary"
       >
+        Download CSV
+      </button>
 
-        <div class="page-heading">
+      <button
+        id="exportPdf"
+        type="button"
+        class="primary"
+      >
+        Print / Download PDF
+      </button>
 
-          <div class="eyebrow">FINANCIAL RECORDS</div>
+    </div>
 
-          <h1>Transaction history</h1>
+    <p
+      id="statementMessage"
+      class="message"
+      role="status"
+      aria-live="polite"
+    ></p>
 
-          <p class="muted">
-            Review your deposit and withdrawal records,
-            transaction references, and processing status.
-          </p>
+    <!-- TRANSACTION TABLE -->
+    <div class="table-wrap">
 
-        </div>
+      <table>
 
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Transaction Type</th>
+            <th scope="col">Asset</th>
+            <th scope="col">Amount</th>
+            <th scope="col">Status</th>
+            <th scope="col">Reference</th>
+          </tr>
+        </thead>
 
-        <article class="panel">
+        <tbody id="statementRows">
+          <tr>
+            <td colspan="6" class="empty">
+              No transactions available.
+            </td>
+          </tr>
+        </tbody>
 
-          <div class="panel-title">
+      </table>
 
-            <div>
-              <h2>Account statement</h2>
+    </div>
 
-              <p class="muted">
-                Your recorded account transactions.
-              </p>
-            </div>
+  </article>
 
-            <button
-              id="exportCsv"
-              type="button"
-              class="secondary"
-            >
-              Download statement
-            </button>
-
-          </div>
-
-
-          <div class="table-wrap">
-
-            <table>
-
-              <thead>
-                <tr>
-                  <th scope="col">Date</th>
-                  <th scope="col">Transaction Type</th>
-                  <th scope="col">Asset</th>
-                  <th scope="col">Amount</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Reference</th>
-                </tr>
-              </thead>
-
-              <tbody id="statementRows">
-
-                <tr>
-                  <td colspan="6" class="empty">
-                    No transactions available.
-                  </td>
-                </tr>
-
-              </tbody>
-
-            </table>
-
-          </div>
-
-        </article>
-
-      </section>
-
+</section>
 
       <!-- =================================================
            WALLET SETTINGS PAGE
