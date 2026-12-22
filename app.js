@@ -890,6 +890,239 @@ $("exportCsv")?.addEventListener("click", () => {
 
 /* ADMIN WORKSPACE */
 
+
+/* PDF / PRINT STATEMENT EXPORT */
+
+$("exportPdf")?.addEventListener("click", () => {
+  if (!accountReady()) return;
+
+  const startValue = $("statementStartDate")?.value || "";
+  const endValue = $("statementEndDate")?.value || "";
+
+  if (!startValue || !endValue) {
+    return message(
+      "statementMessage",
+      "Please select both the start date and end date.",
+      true
+    );
+  }
+
+  if (startValue > endValue) {
+    return message(
+      "statementMessage",
+      "Start date cannot be later than end date.",
+      true
+    );
+  }
+
+  // Include the entire selected end date.
+  const startDate = new Date(`${startValue}T00:00:00`);
+  const endDate = new Date(`${endValue}T23:59:59.999`);
+
+  const rows = allRows().filter(row => {
+    if (!row.created_at) return false;
+
+    const transactionDate = new Date(row.created_at);
+
+    return (
+      !Number.isNaN(transactionDate.getTime()) &&
+      transactionDate >= startDate &&
+      transactionDate <= endDate
+    );
+  });
+
+  if (!rows.length) {
+    return message(
+      "statementMessage",
+      "No transactions were found within the selected date range.",
+      true
+    );
+  }
+
+  // Escape transaction data before inserting it into printable HTML.
+  const escapeHtml = value =>
+    String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+
+  const formatDate = value => {
+    const date = new Date(value);
+
+    return Number.isNaN(date.getTime())
+      ? "—"
+      : date.toLocaleString();
+  };
+
+  const transactionRows = rows.map(row => `
+    <tr>
+      <td>${escapeHtml(formatDate(row.created_at))}</td>
+      <td>${escapeHtml(row.type)}</td>
+      <td>${escapeHtml(row.asset || "—")}</td>
+      <td>${escapeHtml(row.amount ?? "—")}</td>
+      <td>${escapeHtml(row.status || "—")}</td>
+      <td>${escapeHtml(txReference(row))}</td>
+    </tr>
+  `).join("");
+
+  const generatedAt = new Date().toLocaleString();
+
+  const printWindow = window.open("", "_blank");
+
+  if (!printWindow) {
+    return message(
+      "statementMessage",
+      "Your browser blocked the print window. Please allow pop-ups and try again.",
+      true
+    );
+  }
+
+  printWindow.document.open();
+
+  printWindow.document.write(`
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+      <title>NovaVest Account Statement</title>
+
+      <style>
+        body {
+          font-family: Arial, sans-serif;
+          color: #222;
+          margin: 35px;
+          font-size: 12px;
+        }
+
+        .header {
+          border-bottom: 3px solid #003b75;
+          padding-bottom: 15px;
+          margin-bottom: 25px;
+        }
+
+        h1 {
+          color: #003b75;
+          margin-bottom: 5px;
+        }
+
+        .details {
+          margin-bottom: 25px;
+          line-height: 1.8;
+        }
+
+        table {
+          width: 100%;
+          border-collapse: collapse;
+          margin-top: 15px;
+        }
+
+        th, td {
+          border: 1px solid #ddd;
+          padding: 9px;
+          text-align: left;
+          overflow-wrap: anywhere;
+        }
+
+        th {
+          background: #003b75;
+          color: white;
+        }
+
+        tr:nth-child(even) {
+          background: #f4f7fb;
+        }
+
+        .footer {
+          margin-top: 30px;
+          border-top: 1px solid #ddd;
+          padding-top: 12px;
+          color: #666;
+          font-size: 10px;
+        }
+
+        @media print {
+          body {
+            margin: 15mm;
+          }
+
+          button {
+            display: none;
+          }
+
+          tr {
+            page-break-inside: avoid;
+          }
+        }
+      </style>
+    </head>
+
+    <body>
+
+      <div class="header">
+        <h1>NovaVest</h1>
+        <h2>Account Transaction Statement</h2>
+        <p>Transaction history for the selected reporting period.</p>
+      </div>
+
+      <div class="details">
+        <strong>Statement period:</strong>
+        ${escapeHtml(startValue)} to ${escapeHtml(endValue)}
+        <br>
+
+        <strong>Generated:</strong>
+        ${escapeHtml(generatedAt)}
+        <br>
+
+        <strong>Total transactions:</strong>
+        ${rows.length}
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Transaction Type</th>
+            <th>Asset</th>
+            <th>Amount</th>
+            <th>Status</th>
+            <th>Reference</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          ${transactionRows}
+        </tbody>
+      </table>
+
+      <div class="footer">
+        This statement displays transaction records available
+        in your NovaVest account for the selected period.
+        It is not a bank reconciliation or proof of settlement.
+      </div>
+
+      <script>
+        window.onload = function () {
+          window.print();
+        };
+      <\/script>
+
+    </body>
+    </html>
+  `);
+
+  printWindow.document.close();
+
+  message(
+    "statementMessage",
+    "Your statement is ready. Choose Save as PDF in the print window."
+  );
+});
+
+
 function createAdminWorkspace() {
   $("page-admin")?.remove();
 $("adminNav")?.remove();
