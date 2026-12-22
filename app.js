@@ -1586,19 +1586,22 @@ $("exportPdf")?.addEventListener("click", async () => {
       pdf.text("NovaVest Account Transaction Statement", margin, 17);
       pdf.setFont("helvetica", "normal");
       pdf.setFontSize(10);
-      pdf.text(`Period: ${startValue} to ${endValue} | Transactions: ${rows.length}`, margin, 25);
-      pdf.text(`Generated: ${new Date().toLocaleString()}`, margin, 31);
+      pdf.text(`Name: ${String(profile?.full_name || "Not provided")}`, margin, 25);
+      pdf.text(`Username: ${String(profile?.username || "Not provided")}`, margin, 31);
+      pdf.text(`Email: ${String(user?.email || "Not provided")}`, margin, 37);
+      pdf.text(`Period: ${startValue} to ${endValue} | Transactions: ${rows.length}`, margin, 43);
+      pdf.text(`Generated: ${new Date().toLocaleString()}`, margin, 49);
       pdf.setFillColor(0, 59, 117);
-      pdf.rect(margin, 37, pageWidth - margin * 2, 9, "F");
+      pdf.rect(margin, 55, pageWidth - margin * 2, 9, "F");
       pdf.setTextColor(255, 255, 255);
       pdf.setFont("helvetica", "bold");
       pdf.setFontSize(9);
       ["Date", "Type", "Asset", "Amount", "Status", "Reference"].forEach((label, i) => {
-        pdf.text(label, columns[i] + 2, 43);
+        pdf.text(label, columns[i] + 2, 61);
       });
       pdf.setTextColor(30, 30, 30);
       pdf.setFont("helvetica", "normal");
-      y = 51;
+      y = 69;
     };
     header();
     const printable = value => String(value ?? "-").replace(/[\r\n\t]+/g, " ");
@@ -1631,7 +1634,12 @@ $("exportPdf")?.addEventListener("click", async () => {
       pdf.text("Transaction records only; not proof of settlement or reconciliation.", margin, 199);
       pdf.text(`Page ${page} of ${totalPages}`, pageWidth - margin, 199, { align: "right" });
     }
-    pdf.save(`novavest-statement-${startValue}-to-${endValue}.pdf`);
+    const accountName = String(
+      profile?.full_name || profile?.username || user?.email?.split("@")[0] || "account"
+    ).normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "")
+      .slice(0, 60) || "account";
+    pdf.save(`novavest-${accountName}-statement-${startValue}-to-${endValue}.pdf`);
     message("statementMessage", "PDF statement downloaded successfully.");
   } catch (error) {
     message("statementMessage", friendlyError(error, "Unable to generate PDF."), true);
