@@ -278,16 +278,31 @@ $("authForm")?.addEventListener("submit", async event => {
   const password = $("password")?.value || "";
   const fullName = $("fullName")?.value.trim() || "";
   const phone = $("phone")?.value.trim() || "";
+  const username = $("username")?.value.trim() || "";
   const button = $("authSubmit");
 
   if (!email || !password || password.length < 8) {
-    return message("authMessage",
-      "Enter a valid email and password of at least eight characters.", true);
+    return message(
+      "authMessage",
+      "Enter a valid email and password of at least eight characters.",
+      true
+    );
   }
 
   if (signup && (!fullName || !phone)) {
-    return message("authMessage",
-      "Enter your full name and phone number.", true);
+    return message(
+      "authMessage",
+      "Enter your full name and phone number.",
+      true
+    );
+  }
+
+  if (signup && !/^[A-Za-z0-9]{1,10}$/.test(username)) {
+    return message(
+      "authMessage",
+      "Username must contain 1–10 letters or numbers, without spaces.",
+      true
+    );
   }
 
   busy(button, true, signup ? "Creating account..." : "Signing in...");
@@ -300,7 +315,8 @@ $("authForm")?.addEventListener("submit", async event => {
         options: {
           data: {
             full_name: fullName,
-            phone
+            phone,
+            username
           },
           emailRedirectTo: SITE_URL
         }
@@ -338,12 +354,16 @@ $("authForm")?.addEventListener("submit", async event => {
     }
 
   } catch (error) {
-    message("authMessage",
-      friendlyError(error, "Authentication failed."), true);
+    message(
+      "authMessage",
+      friendlyError(error, "Authentication failed."),
+      true
+    );
   } finally {
     busy(button, false);
   }
 });
+
 
 
 /* GOOGLE SIGN-IN */
