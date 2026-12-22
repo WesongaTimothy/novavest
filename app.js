@@ -149,6 +149,7 @@ function updateAuthInterface() {
   $("signupFields").classList.toggle("hidden", !signup);
   if ($("fullName")) $("fullName").required = signup;
   if ($("phone")) $("phone").required = signup;
+  if ($("username")) $("username").required = signup;
   if ($("authTitle")) $("authTitle").textContent =
     signup ? "Create your NovaVest account" : "Welcome back";
   if ($("authDescription")) $("authDescription").textContent =
@@ -188,7 +189,7 @@ $("switchAuth")?.addEventListener("click", () => {
 
 async function verifyProfile(authUser) {
   const { data, error } = await sb.from("profiles")
-    .select("id, full_name, account_status")
+    .select("id, full_name, username, account_status")
     .eq("id", authUser.id)
     .maybeSingle();
 
