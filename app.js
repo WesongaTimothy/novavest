@@ -1020,9 +1020,14 @@ function renderAdmin() {
         <td>${escapeHTML(formatAmount(row.amount, row.asset))}</td>
         <td>${escapeHTML(row.status)}</td>
         <td>${escapeHTML(row.tx_hash || "—")}</td>
-        <td>${row.status === "pending"
-          ? `<button class="text-btn" data-admin-action="verify-deposit" data-record-id="${escapeHTML(row.id)}">Review</button>`
-          : "—"}</td>
+        <td>
+  ${row.status === "pending" ? `
+    <button class="text-btn" data-admin-action="verify-deposit"
+      data-record-id="${escapeHTML(row.id)}">Review</button>
+    <button class="text-btn" data-admin-action="cancel-deposit"
+      data-record-id="${escapeHTML(row.id)}">Cancel</button>
+  ` : "—"}
+</td>
       </tr>
     `).join("") : `<tr><td colspan="7">No deposit records.</td></tr>`;
   }
@@ -1035,9 +1040,14 @@ function renderAdmin() {
         <td>${escapeHTML(row.asset)}</td>
         <td>${escapeHTML(formatAmount(row.amount, row.asset))}</td>
         <td>${escapeHTML(row.status)}</td>
-        <td>${row.status === "pending"
-          ? `<button class="text-btn" data-admin-action="review-withdrawal" data-record-id="${escapeHTML(row.id)}">Review</button>`
-          : "—"}</td>
+      <td>
+  ${row.status === "pending" ? `
+    <button class="text-btn" data-admin-action="review-withdrawal"
+      data-record-id="${escapeHTML(row.id)}">Review</button>
+    <button class="text-btn" data-admin-action="cancel-withdrawal"
+      data-record-id="${escapeHTML(row.id)}">Cancel</button>
+  ` : "—"}
+</td>
       </tr>
     `).join("") : `<tr><td colspan="6">No withdrawal requests.</td></tr>`;
   }
@@ -1063,6 +1073,39 @@ async function handleAdminAction(event) {
   const recordId = button.dataset.recordId;
 
   try {
+        /* CANCEL PENDING DEPOSIT */
+    if (action === "cancel-deposit") {
+      if (!confirm("Cancel this pending deposit?")) return;
+
+      const reason = prompt("Enter the reason for cancellation:");
+      if (!reason || !reason.trim()) {
+        throw new Error("Cancellation reason is required.");
+      }
+
+      await callAdminFunction("novavest_admin_cancel_deposit", {
+        p_deposit_id: recordId,
+        p_reason: reason.trim()
+      });
+
+      message("appMessage", "Pending deposit cancelled successfully.");
+    }
+
+    /* CANCEL PENDING WITHDRAWAL */
+    if (action === "cancel-withdrawal") {
+      if (!confirm("Cancel this pending withdrawal?")) return;
+
+      const reason = prompt("Enter the reason for cancellation:");
+      if (!reason || !reason.trim()) {
+        throw new Error("Cancellation reason is required.");
+      }
+
+      await callAdminFunction("novavest_admin_cancel_withdrawal", {
+        p_withdrawal_id: recordId,
+        p_reason: reason.trim()
+      });
+
+      message("appMessage", "Pending withdrawal cancelled successfully.");
+    }
     if (action === "suspend" || action === "reactivate") {
       const status = action === "suspend" ? "suspended" : "active";
       if (!confirm(`Are you sure you want to set this account to ${status}?`)) return;
