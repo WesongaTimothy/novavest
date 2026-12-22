@@ -894,6 +894,9 @@ $("exportCsv")?.addEventListener("click", () => {
 /* PDF / PRINT STATEMENT EXPORT */
 
 $("exportPdf")?.addEventListener("click", () => {
+
+  alert("PDF button is responding.");
+
   if (!accountReady()) return;
 
   const startValue = $("statementStartDate")?.value || "";
