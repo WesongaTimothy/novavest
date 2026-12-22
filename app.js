@@ -1,9 +1,3 @@
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
-console.log("NovaVest app.js loaded");
-
-console.log("Supabase SDK:", !!window.supabase);
-console.log("Authentication form:", !!document.getElementById("authForm"));
-
 /* =========================================================
    NOVAVEST — SECURE SUPABASE CLIENT APPLICATION
    Customer authentication, account access and shared helpers.
@@ -1637,12 +1631,7 @@ $("exportPdf")?.addEventListener("click", async () => {
       pdf.text("Transaction records only; not proof of settlement or reconciliation.", margin, 199);
       pdf.text(`Page ${page} of ${totalPages}`, pageWidth - margin, 199, { align: "right" });
     }
-    const accountName = String(
-      profile?.full_name || profile?.username || user?.email?.split("@")[0] || "account"
-    ).normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "")
-      .slice(0, 60) || "account";
-    pdf.save(`novavest-${accountName}-statement-${startValue}-to-${endValue}.pdf`);
+    pdf.save(`novavest-statement-${startValue}-to-${endValue}.pdf`);
     message("statementMessage", "PDF statement downloaded successfully.");
   } catch (error) {
     message("statementMessage", friendlyError(error, "Unable to generate PDF."), true);
