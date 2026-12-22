@@ -856,7 +856,6 @@ $("withdrawForm")?.addEventListener("submit", async event => {
 });
 
 /* CSV EXPORT */
-
 $("exportCsv")?.addEventListener("click", () => {
   if (!accountReady()) return;
   const rows = allRows();
@@ -893,7 +892,8 @@ $("exportCsv")?.addEventListener("click", () => {
 /* ADMIN WORKSPACE */
 
 function createAdminWorkspace() {
-  if ($("page-admin")) return;
+  $("page-admin")?.remove();
+$("adminNav")?.remove();
   const nav = document.querySelector(".sidebar nav");
   const main = document.querySelector(".main");
   if (!nav || !main) return;
