@@ -1837,7 +1837,7 @@ function createAdminWorkspace() {
     );
 
     if (depositButton) {
-      renderCustomerDeposits(depositButton.dataset.userId);
+      void renderCustomerDeposits(depositButton.dataset.userId);
       return;
     }
 
@@ -2025,6 +2025,11 @@ function renderAdmin() {
   }
 
 
+  function customerLabel(customerId) {
+    const account = users.find(item => String(item.user_id) === String(customerId));
+    return account?.username || account?.full_name || String(customerId || "Unknown");
+  }
+
   /* DEPOSIT REVIEW TABLE */
 
   if ($("adminDepositsRows")) {
@@ -2036,7 +2041,7 @@ function renderAdmin() {
             </td>
 
             <td>
-              ${escapeHTML(row.user_id)}
+              ${escapeHTML(customerLabel(row.user_id))}
             </td>
 
             <td>
@@ -2101,7 +2106,7 @@ function renderAdmin() {
             </td>
 
             <td>
-              ${escapeHTML(row.user_id)}
+              ${escapeHTML(customerLabel(row.user_id))}
             </td>
 
             <td>
@@ -2156,91 +2161,51 @@ function renderAdmin() {
    VIEW CUSTOMER DEPOSIT HISTORY
 ========================================= */
 
-function renderCustomerDeposits(customerId) {
+async function renderCustomerDeposits(customerId) {
   if (!accountReady() || !isAdmin) return;
-
   const container = $("adminCustomerDeposits");
-
   if (!container) return;
-
-  const account = adminRecords.users.find(
-    item => String(item.user_id) === String(customerId)
-  );
-
-  if (!account) {
-    container.textContent = "Customer not found.";
-    return;
+  const account = adminRecords.users.find(item => String(item.user_id) === String(customerId));
+  if (!account) { container.textContent = "Customer not found."; return; }
+  const adminId = user.id;
+  container.textContent = "Loading deposit history...";
+  try {
+    // Query the selected customer's full history, not the 200-row admin queue.
+    const deposits = [];
+    for (let offset = 0; ; offset += 500) {
+      const { data, error } = await sb.from("deposits")
+        .select("id, user_id, created_at, asset, amount, status, tx_hash")
+        .eq("user_id", customerId)
+        .order("created_at", { ascending: false })
+        .range(offset, offset + 499);
+      if (error) throw error;
+      deposits.push(...(data || []));
+      if (!data || data.length < 500) break;
+    }
+    if (!accountReady() || !isAdmin || user.id !== adminId) return;
+    container.innerHTML = `
+      <h3>Customer deposit history</h3>
+      <p><strong>${escapeHTML(account.full_name || "Customer")}</strong><br>
+      Username: ${escapeHTML(account.username || "Not set")}<br>
+      Email: ${escapeHTML(account.email || "")}</p>
+      <div class="table-wrap"><table><thead><tr>
+        <th>Date</th><th>Asset</th><th>Amount</th><th>Status</th><th>Reference</th>
+      </tr></thead><tbody>
+        ${deposits.length ? deposits.map(row => `<tr>
+          <td>${escapeHTML(dateFormat(row.created_at))}</td>
+          <td>${escapeHTML(row.asset)}</td>
+          <td>${escapeHTML(formatAmount(row.amount, row.asset))}</td>
+          <td>${escapeHTML(row.status || "pending")}</td>
+          <td>${escapeHTML(row.tx_hash || "—")}</td>
+        </tr>`).join("") : '<tr><td colspan="5">No deposit records for this customer.</td></tr>'}
+      </tbody></table></div>`;
+  } catch (error) {
+    if (user?.id === adminId) {
+      container.textContent = "Unable to load customer deposits: " + error.message;
+    }
   }
-
-  const deposits = adminRecords.deposits.filter(
-    row => String(row.user_id) === String(customerId)
-  );
-
-  container.innerHTML = `
-    <h3>Customer deposit history</h3>
-
-    <p>
-      <strong>
-        ${escapeHTML(account.full_name || "Customer")}
-      </strong>
-      <br>
-      Username: ${escapeHTML(account.username || "Not set")}
-      <br>
-      Email: ${escapeHTML(account.email || "")}
-    </p>
-
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Asset</th>
-            <th>Amount</th>
-            <th>Status</th>
-            <th>Reference</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          ${
-            deposits.length
-              ? deposits.map(row => `
-                  <tr>
-                    <td>
-                      ${escapeHTML(dateFormat(row.created_at))}
-                    </td>
-
-                    <td>
-                      ${escapeHTML(row.asset)}
-                    </td>
-
-                    <td>
-                      ${escapeHTML(formatAmount(row.amount, row.asset))}
-                    </td>
-
-                    <td>
-                      ${escapeHTML(row.status || "pending")}
-                    </td>
-
-                    <td>
-                      ${escapeHTML(row.tx_hash || "—")}
-                    </td>
-                  </tr>
-                `).join("")
-              : `
-                  <tr>
-                    <td colspan="5">
-                      No deposit records found for this customer
-                      in the loaded records.
-                    </td>
-                  </tr>
-                `
-          }
-        </tbody>
-      </table>
-    </div>
-  `;
 }
+
 /* =========================================
    SECURE ADMINISTRATOR RPC CALLER
 ========================================= */
@@ -2293,7 +2258,7 @@ async function handleAdminAction(event) {
   }
 
   if (action === "view-customer-deposits") {
-    renderCustomerDeposits(userId);
+    await renderCustomerDeposits(userId);
     return;
   }
 
