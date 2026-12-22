@@ -323,7 +323,19 @@ $("authForm")?.addEventListener("submit", async event => {
         }
       });
 
-      if (error) throw error;
+     if (error) {
+  const errorText = error.message?.toLowerCase() || "";
+
+  if (
+    errorText.includes("profiles_username_unique") ||
+    errorText.includes("duplicate key") ||
+    errorText.includes("unique constraint")
+  ) {
+    throw new Error("This username is already taken. Please choose another.");
+  }
+
+  throw error;
+}
       if (!data.user) throw new Error("Account creation failed.");
 
       clearPasswords();
