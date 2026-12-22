@@ -997,33 +997,33 @@ function renderAdmin() {
       withdrawals.filter(row => row.status === "pending").length;
   }
 
-  if ($("adminUsersRows")) {
-    $("adminUsersRows").innerHTML = users.length ? users.map(account => `
+ if ($("adminUsersRows")) {
+  $("adminUsersRows").innerHTML = users.length
+    ? users.map(account => `
       <tr>
-  <td>${escapeHTML(account.user_id)}</td>
-
-  <td>
-    <strong>${escapeHTML(account.full_name || "Customer")}</strong>
-    <br>
-    <small>${escapeHTML(account.email || "")}</small>
-    <br>
-    <small>${escapeHTML(account.phone || "")}</small>
-  </td>
-
-  <td>${escapeHTML(account.account_status || "unknown")}</td>
-
-  <td>
-    ${account.account_status === "active"
-      ? `<button class="text-btn"
-          data-admin-action="suspend"
-          data-user-id="${escapeHTML(account.user_id)}">Suspend</button>`
-      : `<button class="text-btn"
-          data-admin-action="reactivate"
-          data-user-id="${escapeHTML(account.user_id)}">Reactivate</button>`
-    }
-  </td>
-</tr>`;
-  }
+        <td>${escapeHTML(account.user_id)}</td>
+        <td>
+          <strong>${escapeHTML(account.full_name || "Customer")}</strong>
+          <br>
+          <small>${escapeHTML(account.email || "")}</small>
+          <br>
+          <small>${escapeHTML(account.phone || "")}</small>
+        </td>
+        <td>${escapeHTML(account.account_status || "unknown")}</td>
+        <td>
+          ${account.account_status === "active"
+            ? `<button class="text-btn"
+                data-admin-action="suspend"
+                data-user-id="${escapeHTML(account.user_id)}">Suspend</button>`
+            : `<button class="text-btn"
+                data-admin-action="reactivate"
+                data-user-id="${escapeHTML(account.user_id)}">Reactivate</button>`
+          }
+        </td>
+      </tr>
+    `).join("")
+    : `<tr><td colspan="4">No customer accounts found.</td></tr>`;
+}
 
   if ($("adminDepositsRows")) {
     $("adminDepositsRows").innerHTML = deposits.length ? deposits.map(row => `
