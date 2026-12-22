@@ -2377,7 +2377,12 @@ async function handleAdminAction(event) {
         }
       );
 
-      message("appMessage", "Deposit review submitted.");
+      message(
+  "appMessage",
+  decision === "VERIFIED"
+    ? "Deposit verified successfully."
+    : "Deposit rejected successfully."
+);
       return true;
     }
 
