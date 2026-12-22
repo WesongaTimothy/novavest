@@ -385,3 +385,377 @@ td.empty { padding: 25px; color: #84939e; text-align: center; white-space: norma
     animation-iteration-count: 1 !important;
   }
 }
+
+
+/* ==========================================
+   NOVAVEST PREMIUM CRYPTOCURRENCY INTERFACE
+   Dashboard, Transactions, PDF and Appendix
+========================================== */
+
+:root {
+  --crypto-navy: #081e30;
+  --crypto-blue: #123b56;
+  --crypto-green: #008f72;
+  --crypto-green-dark: #006c57;
+  --crypto-gold: #d8a33c;
+  --crypto-background: #f3f7fa;
+  --crypto-border: #dce6ed;
+  --crypto-text: #172b3d;
+}
+
+/* GENERAL APPEARANCE */
+
+body {
+  background: var(--crypto-background);
+  color: var(--crypto-text);
+  font-family: "DM Sans", Arial, sans-serif;
+}
+
+h1, h2, h3 {
+  font-family: "Manrope", Arial, sans-serif;
+  font-weight: 800;
+}
+
+/* SIDEBAR */
+
+.sidebar {
+  background: linear-gradient(
+    180deg,
+    #081e30 0%,
+    #102e43 65%,
+    #123b49 100%
+  );
+}
+
+.sidebar .brand {
+  color: #ffffff;
+}
+
+.nav-link {
+  border-radius: 10px;
+  transition: background 0.2s ease;
+}
+
+.nav-link.active {
+  background: linear-gradient(
+    100deg,
+    #008f72,
+    #006c57
+  );
+  color: white;
+}
+
+/* FINANCIAL CARDS */
+
+.stat-card {
+  background: #ffffff;
+  border: 1px solid var(--crypto-border);
+  border-radius: 16px;
+  box-shadow: 0 6px 22px rgba(8,30,48,0.05);
+}
+
+.stat-card::before {
+  background: linear-gradient(
+    90deg,
+    var(--crypto-green),
+    var(--crypto-gold)
+  );
+}
+
+.stat-card strong {
+  color: var(--crypto-navy);
+  font-weight: 800;
+}
+
+/* ACCOUNT PANELS */
+
+.panel {
+  background: #ffffff;
+  border: 1px solid var(--crypto-border);
+  border-radius: 16px;
+  box-shadow: 0 5px 20px rgba(8,30,48,0.035);
+}
+
+/* BUTTONS */
+
+.primary {
+  background: var(--crypto-green);
+  color: #ffffff;
+  border-radius: 10px;
+}
+
+.primary:hover {
+  background: var(--crypto-green-dark);
+}
+
+.secondary {
+  background: #ffffff;
+  color: var(--crypto-navy);
+  border: 1px solid #cbd8e1;
+}
+
+.secondary:hover {
+  background: #edf5f8;
+}
+
+/* TRANSACTION TABLES */
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--crypto-border);
+  border-radius: 12px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+thead {
+  background: var(--crypto-navy);
+}
+
+th {
+  color: #ffffff;
+  font-weight: 800;
+  padding: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+td {
+  padding: 13px 14px;
+  border-bottom: 1px solid #e5edf2;
+  color: #24394b;
+}
+
+tbody tr:nth-child(even) {
+  background: #f7fafc;
+}
+
+tbody tr:hover {
+  background: #eaf6f2;
+}
+
+/* ADMINISTRATOR USERNAME SEARCH */
+
+#adminCustomerSearch {
+  width: 100%;
+  max-width: 480px;
+  padding: 13px 16px;
+  border: 1px solid #b9d0da;
+  border-radius: 11px;
+  background: #ffffff;
+}
+
+#adminCustomerSearch:focus {
+  border-color: var(--crypto-green);
+  box-shadow: 0 0 0 3px rgba(0,143,114,0.12);
+}
+
+#adminSearchCount {
+  display: block;
+  margin-top: 8px;
+  color: #607789;
+  font-size: 12px;
+}
+
+/* ACCOUNT STATEMENT CONTROLS */
+
+#statementStartDate,
+#statementEndDate {
+  border: 1px solid #cbd8e1;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+#exportPdf {
+  background: var(--crypto-navy);
+  color: #ffffff;
+  border: 1px solid var(--crypto-navy);
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+#exportPdf:hover {
+  background: var(--crypto-blue);
+}
+
+#exportCsv {
+  background: var(--crypto-green);
+  color: #ffffff;
+  border: 1px solid var(--crypto-green);
+  border-radius: 10px;
+}
+
+#exportCsv:hover {
+  background: var(--crypto-green-dark);
+}
+
+/* TRANSACTION STATUS */
+
+.status-pending {
+  color: #946200;
+  background: #fff5d9;
+}
+
+.status-completed,
+.status-verified,
+.status-active {
+  color: #006c57;
+  background: #e4f6ee;
+}
+
+.status-rejected,
+.status-cancelled,
+.status-suspended {
+  color: #a52620;
+  background: #fdebe9;
+}
+
+.status-pending,
+.status-completed,
+.status-verified,
+.status-active,
+.status-rejected,
+.status-cancelled,
+.status-suspended {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* FORMAL FINANCIAL APPENDIX */
+
+.financial-appendix {
+  font-family: "Times New Roman", Times, serif;
+  font-size: 12pt;
+  line-height: 1.5;
+  color: #111111;
+}
+
+.financial-appendix h1,
+.financial-appendix h2,
+.financial-appendix h3 {
+  font-family: "Times New Roman", Times, serif;
+  font-weight: bold;
+  text-align: center;
+}
+
+.financial-appendix table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 10pt;
+}
+
+.financial-appendix th,
+.financial-appendix td {
+  border: 1px solid #333333;
+  padding: 7px;
+}
+
+.financial-appendix th {
+  background: #e8edf1;
+  color: #111111;
+}
+
+/* PRINTABLE ACCOUNT STATEMENT */
+
+@media print {
+
+  @page {
+    size: A4 landscape;
+    margin: 15mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-family: "Times New Roman", Times, serif;
+    font-size: 11pt;
+  }
+
+  .sidebar,
+  .topbar,
+  .app-footer,
+  .primary,
+  .secondary,
+  .text-btn,
+  #exportPdf,
+  #exportCsv {
+    display: none !important;
+  }
+
+  .main {
+    width: 100%;
+    padding: 0;
+    margin: 0;
+  }
+
+  .panel {
+    border: none;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  table {
+    width: 100%;
+    font-family: "Times New Roman", Times, serif;
+    font-size: 9pt;
+    white-space: normal;
+  }
+
+  th {
+    background: #e8edf1 !important;
+    color: #000000 !important;
+    border: 1px solid #333333;
+  }
+
+  td {
+    border: 1px solid #555555;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .financial-appendix {
+    break-before: page;
+    page-break-before: always;
+  }
+}
+
+/* RESPONSIVE IMPROVEMENTS */
+
+@media (max-width: 720px) {
+
+  .panel {
+    padding: 16px;
+  }
+
+  .stat-card {
+    padding: 15px;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  #adminCustomerSearch {
+    max-width: 100%;
+  }
+
+  #exportPdf,
+  #exportCsv {
+    min-height: 44px;
+  }
+}
